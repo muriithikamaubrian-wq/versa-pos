@@ -1,0 +1,174 @@
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useIsFocused } from '@react-navigation/native';
+import { findProductByCode } from '../db/database';
+import { consumeScanHandler } from '../utils/scanBridge';
+
+// Shared scan screen. The caller registers its callback via scanBridge
+// (setScanHandler) right before navigating here, rather than passing a
+// function through navigation params — React Navigation warns about (and can
+// silently drop) non-serializable values like functions in route params,
+// which was causing scans to appear to do nothing.
+//
+// route.params.mode is just a plain string, so it's safe to pass normally:
+//   'checkout'  -> handler receives (product) only, ignored if not found
+//   'inventory' -> handler receives (code, product|null)
+export default function BarcodeScanScreen({ navigation, route }) {
+  const [permission, requestPermission] = useCameraPermissions();
+  const [handled, setHandled] = useState(false);
+  const [cameraError, setCameraError] = useState(false);
+  const [showManualEntry, setShowManualEntry] = useState(false);
+  const [manualCode, setManualCode] = useState('');
+  const isFocused = useIsFocused();
+  const mode = route.params?.mode || 'checkout';
+
+  if (!permission) return <View style={styles.container} />;
+  if (!permission.granted) {
+    return (
+      <View style={styles.permissionContainer}>
+        <Text style={styles.permissionText}>Camera access is needed to scan barcodes.</Text>
+        <TouchableOpacity style={styles.permissionButton} onPress={requestPermission}>
+          <Text style={styles.permissionButtonText}>Grant Permission</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  // Shared by both the camera scan and manual entry — same lookup, same
+  // handoff back to whichever screen opened the scanner.
+  async function processCode(data) {
+    let product = null;
+    try {
+      product = await findProductByCode(data);
+    } catch (e) {
+      // If the lookup itself fails, still let the caller decide what to do —
+      // don't leave the scanner stuck open with no feedback.
+    }
+
+    const handler = consumeScanHandler();
+
+    if (mode === 'checkout') {
+      if (handler && product) handler(product);
+      navigation.goBack();
+      return;
+    }
+    if (mode === 'inventory') {
+      if (handler) handler(data, product);
+      navigation.goBack();
+      return;
+    }
+    navigation.goBack();
+  }
+
+  async function handleBarcodeScanned({ data }) {
+    if (handled) return;
+    setHandled(true);
+    await processCode(data);
+  }
+
+  function handleManualSubmit() {
+    const code = manualCode.trim();
+    if (!code) return;
+    setHandled(true);
+    processCode(code);
+  }
+
+  return (
+    <View style={styles.container}>
+      {isFocused && !cameraError && !showManualEntry && (
+        <CameraView
+          key={isFocused ? 'active' : 'inactive'}
+          style={StyleSheet.absoluteFillObject}
+          facing="back"
+          barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'code128', 'qr'] }}
+          onBarcodeScanned={handleBarcodeScanned}
+          onMountError={() => setCameraError(true)}
+        />
+      )}
+
+      {cameraError && !showManualEntry && (
+        <View style={styles.permissionContainer}>
+          <Text style={styles.permissionText}>
+            The camera couldn't start. Try closing and reopening the scanner, or
+            restart the app if this keeps happening.
+          </Text>
+          <TouchableOpacity style={styles.permissionButton} onPress={() => setCameraError(false)}>
+            <Text style={styles.permissionButtonText}>Try Again</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {!showManualEntry && (
+        <View style={styles.overlay} pointerEvents="box-none">
+          <View style={styles.frame} />
+          <Text style={styles.hint}>Point camera at barcode or QR code</Text>
+          <Text style={styles.subHint}>
+            Preview color looks off on some phones — scanning still works fine.
+          </Text>
+          <TouchableOpacity style={styles.manualLink} onPress={() => setShowManualEntry(true)}>
+            <Text style={styles.manualLinkText}>Can't scan it? Enter code manually</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}>
+            <Text style={styles.cancelText}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {showManualEntry && (
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.manualContainer}
+        >
+          <Text style={styles.manualTitle}>Enter Product Code</Text>
+          <TextInput
+            style={styles.manualInput}
+            value={manualCode}
+            onChangeText={setManualCode}
+            placeholder="Type or paste the barcode number"
+            placeholderTextColor="#8FAE93"
+            autoFocus
+            keyboardType="default"
+            onSubmitEditing={handleManualSubmit}
+          />
+          <TouchableOpacity style={styles.manualSubmit} onPress={handleManualSubmit}>
+            <Text style={styles.manualSubmitText}>Look Up</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.manualBack} onPress={() => setShowManualEntry(false)}>
+            <Text style={styles.manualBackText}>Back to camera</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}>
+            <Text style={styles.cancelText}>Cancel</Text>
+          </TouchableOpacity>
+        </KeyboardAvoidingView>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#0d1a14' },
+  overlay: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+  frame: { width: 240, height: 240, borderWidth: 2, borderColor: '#E4F0A8', borderRadius: 16, marginBottom: 24 },
+  hint: { color: '#F7F1E3', fontSize: 14, fontWeight: '600', marginBottom: 6, textAlign: 'center' },
+  subHint: { color: '#8FAE93', fontSize: 11, marginBottom: 20, textAlign: 'center' },
+  manualLink: { marginBottom: 20 },
+  manualLinkText: { color: '#E4F0A8', fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
+  cancelButton: { backgroundColor: '#8B5E34', paddingHorizontal: 24, paddingVertical: 10, borderRadius: 24 },
+  cancelText: { color: '#F7F1E3', fontSize: 14, fontWeight: '600' },
+  permissionContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, backgroundColor: '#0d1a14' },
+  permissionText: { color: '#F7F1E3', fontSize: 14, textAlign: 'center', marginBottom: 16 },
+  permissionButton: { backgroundColor: '#8B5E34', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 24 },
+  permissionButtonText: { color: '#F7F1E3', fontSize: 14, fontWeight: '600' },
+  manualContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
+  manualTitle: { color: '#F7F1E3', fontSize: 16, fontWeight: '700', marginBottom: 16 },
+  manualInput: {
+    width: '100%', backgroundColor: '#1B2E22', color: '#F7F1E3', fontSize: 16,
+    borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 14,
+    borderWidth: 1, borderColor: '#3D5A46', textAlign: 'center',
+  },
+  manualSubmit: { backgroundColor: '#8B5E34', paddingHorizontal: 32, paddingVertical: 12, borderRadius: 24, marginBottom: 14 },
+  manualSubmitText: { color: '#F7F1E3', fontSize: 14, fontWeight: '700' },
+  manualBack: { marginBottom: 18 },
+  manualBackText: { color: '#E4F0A8', fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
+});

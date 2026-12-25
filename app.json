@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "Versa",
+    "slug": "versa-pos",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/versa-logo.png",
+    "splash": {
+      "image": "./assets/versa-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F7F1E3"
+    },
+    "android": {
+      "package": "com.versa.pos",
+      "permissions": [
+        "CAMERA",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "READ_EXTERNAL_STORAGE",
+        "USE_BIOMETRIC"
+      ],
+      "navigationBar": {
+        "visible": "immersive",
+        "backgroundColor": "#F7F1E3"
+      },
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/versa-logo.png",
+        "backgroundColor": "#D8DEC5"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Versa needs camera access to scan product barcodes."
+        }
+      ],
+      "expo-sqlite",
+      "expo-status-bar",
+      "expo-secure-store",
+      "expo-sharing"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "2cfb7755-7f48-4062-9879-f7af5c74c5d5"
+      }
+    },
+    "owner": "bkmau"
+  }
+}
