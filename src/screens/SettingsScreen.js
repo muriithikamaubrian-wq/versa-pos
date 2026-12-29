@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ScrollView, Switch } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ScrollView, Switch, BackHandler } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { ArrowLeft, ShieldCheck, KeyRound, Fingerprint, Wifi, User } from 'lucide-react-native';
+import { ArrowLeft, ShieldCheck, KeyRound, Fingerprint } from 'lucide-react-native';
 
 import { colors } from '../theme/theme';
 
@@ -15,8 +15,42 @@ async function hashPin(str) {
   return await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, str);
 }
 
+const SECTIONS = [
+  { key: 'security', title: 'Security and privacy', sub: 'Passwords, permissions and data protection' },
+  { key: 'account', title: 'Account settings', sub: 'Business profile, users and cashiers' },
+  { key: 'connection', title: 'Connection', sub: 'Devices, printers, sync and backups' },
+  { key: 'display', title: 'Themes and display', sub: 'Appearance, screen and receipt design' },
+  { key: 'access', title: 'Shortcuts and accessibility', sub: 'Keyboard shortcuts and usability' },
+];
+
+function Row({ title, sub, onPress }) {
+  return (
+    <TouchableOpacity style={styles.bioCard} onPress={onPress}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.bioTitle}>{title}</Text>
+          <Text style={styles.bioSubtext}>{sub}</Text>
+        </View>
+        <Text style={{ fontSize: 20, color: colors.mutedText }}>›</Text>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
 export default function SettingsScreen({ navigation }) {
   const [activeTab, setActiveTab] = useState('pin');
+  const [section, setSection] = useState(null);
+  const current = SECTIONS.find((x) => x.key === section);
+
+  // Android back button returns to the section list first
+  useEffect(() => {
+    if (!section) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setSection(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [section]);
   const [isBiometricEnabled, setIsBiometricEnabled] = useState(false);
   const [isBiometricSupported, setIsBiometricSupported] = useState(false);
 
@@ -79,91 +113,87 @@ export default function SettingsScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}><ArrowLeft size={24} color={colors.bodyText} /></TouchableOpacity>
-        <Text style={styles.headerTitle}>Security Settings</Text>
+        <TouchableOpacity onPress={() => (section ? setSection(null) : navigation.goBack())}><ArrowLeft size={24} color={colors.bodyText} /></TouchableOpacity>
+        <Text style={styles.headerTitle}>{current ? current.title : 'Settings'}</Text>
         <View style={{ width: 24 }} />
       </View>
 
-      <TouchableOpacity style={styles.bioCard} onPress={() => navigation.navigate('ProfileSettings')}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-            <User size={22} color={colors.coffee} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.bioTitle}>Profile Settings</Text>
-              <Text style={styles.bioSubtext}>Add or edit the people using this till</Text>
-            </View>
-          </View>
-          <Text style={{ fontSize: 20, color: colors.mutedText }}>›</Text>
-        </View>
-      </TouchableOpacity>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {!section && SECTIONS.map((x) => (
+          <Row key={x.key} title={x.title} sub={x.sub} onPress={() => setSection(x.key)} />
+        ))}
 
-      <View style={styles.bioCard}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-            <Fingerprint size={22} color={isBiometricSupported ? colors.coffee : colors.mutedText} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.bioTitle}>Fingerprint / Face Unlock</Text>
-              <Text style={styles.bioSubtext}>
-                {isBiometricSupported ? "Log in quickly without typing your PIN" : "Not available or not set up on this device"}
-              </Text>
-            </View>
-          </View>
-          <Switch
-            trackColor={{ false: "#E0E0E0", true: colors.coffee }}
-            thumbColor="#FFFFFF"
-            ios_backgroundColor="#E0E0E0"
-            onValueChange={toggleBiometric}
-            value={isBiometricEnabled}
-            disabled={!isBiometricSupported}
-          />
-        </View>
-      </View>
-
-      <TouchableOpacity style={styles.bioCard} onPress={() => navigation.navigate('HostSession')}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-            <Wifi size={22} color={colors.coffee} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.bioTitle}>Multi-Terminal Connection</Text>
-              <Text style={styles.bioSubtext}>Host a session to connect another device</Text>
-            </View>
-          </View>
-          <Text style={{ fontSize: 20, color: colors.mutedText }}>›</Text>
-        </View>
-      </TouchableOpacity>
-
-      <View style={styles.tabRow}>
-        <TouchableOpacity style={[styles.tab, activeTab === 'pin' && styles.tabActive]} onPress={() => setActiveTab('pin')}>
-          <KeyRound size={16} color={activeTab === 'pin' ? colors.gradientBottom : colors.mutedText} />
-          <Text style={[styles.tabText, activeTab === 'pin' && styles.tabTextActive]}>Login PIN</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={[styles.tab, activeTab === 'master' && styles.tabActive]} onPress={() => setActiveTab('master')}>
-          <ShieldCheck size={16} color={activeTab === 'master' ? colors.gradientBottom : colors.mutedText} />
-          <Text style={[styles.tabText, activeTab === 'master' && styles.tabTextActive]}>Master Code</Text>
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {activeTab === 'pin' ? (
+        {section === 'security' && (
           <>
-            <Text style={styles.label}>Verify Master Code</Text>
-            <TextInput style={styles.input} value={currentMasterForPin} onChangeText={setCurrentMasterForPin} keyboardType="numeric" maxLength={6} placeholder="6-digit Master Code" secureTextEntry />
-            <Text style={styles.label}>New Login PIN</Text>
-            <TextInput style={styles.input} value={newPin} onChangeText={setNewPin} keyboardType="numeric" maxLength={6} placeholder="New 4-6 digit PIN" secureTextEntry />
-            <Text style={styles.label}>Confirm New PIN</Text>
-            <TextInput style={styles.input} value={confirmNewPin} onChangeText={setConfirmNewPin} keyboardType="numeric" maxLength={6} placeholder="Confirm new PIN" secureTextEntry onSubmitEditing={handleUpdateLoginPin} />
-            <TouchableOpacity style={styles.saveBtn} onPress={handleUpdateLoginPin}><Text style={styles.saveBtnText}>Update Login PIN</Text></TouchableOpacity>
+            <View style={styles.bioCard}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+                  <Fingerprint size={22} color={isBiometricSupported ? colors.coffee : colors.mutedText} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.bioTitle}>Fingerprint / Face Unlock</Text>
+                    <Text style={styles.bioSubtext}>
+                      {isBiometricSupported ? "Log in quickly without typing your PIN" : "Not available or not set up on this device"}
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  trackColor={{ false: "#E0E0E0", true: colors.coffee }}
+                  thumbColor="#FFFFFF"
+                  ios_backgroundColor="#E0E0E0"
+                  onValueChange={toggleBiometric}
+                  value={isBiometricEnabled}
+                  disabled={!isBiometricSupported}
+                />
+              </View>
+            </View>
+
+            <View style={styles.tabRow}>
+              <TouchableOpacity style={[styles.tab, activeTab === 'pin' && styles.tabActive]} onPress={() => setActiveTab('pin')}>
+                <KeyRound size={16} color={activeTab === 'pin' ? colors.gradientBottom : colors.mutedText} />
+                <Text style={[styles.tabText, activeTab === 'pin' && styles.tabTextActive]}>Login PIN</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.tab, activeTab === 'master' && styles.tabActive]} onPress={() => setActiveTab('master')}>
+                <ShieldCheck size={16} color={activeTab === 'master' ? colors.gradientBottom : colors.mutedText} />
+                <Text style={[styles.tabText, activeTab === 'master' && styles.tabTextActive]}>Master Code</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.content}>
+              {activeTab === 'pin' ? (
+                <>
+                  <Text style={styles.label}>Verify Master Code</Text>
+                  <TextInput style={styles.input} value={currentMasterForPin} onChangeText={setCurrentMasterForPin} keyboardType="numeric" maxLength={6} placeholder="6-digit Master Code" secureTextEntry />
+                  <Text style={styles.label}>New Login PIN</Text>
+                  <TextInput style={styles.input} value={newPin} onChangeText={setNewPin} keyboardType="numeric" maxLength={6} placeholder="New 4-6 digit PIN" secureTextEntry />
+                  <Text style={styles.label}>Confirm New PIN</Text>
+                  <TextInput style={styles.input} value={confirmNewPin} onChangeText={setConfirmNewPin} keyboardType="numeric" maxLength={6} placeholder="Confirm new PIN" secureTextEntry onSubmitEditing={handleUpdateLoginPin} />
+                  <TouchableOpacity style={styles.saveBtn} onPress={handleUpdateLoginPin}><Text style={styles.saveBtnText}>Update Login PIN</Text></TouchableOpacity>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.label}>Current Master Code</Text>
+                  <TextInput style={styles.input} value={currentMaster} onChangeText={setCurrentMaster} keyboardType="numeric" maxLength={6} placeholder="Current 6-digit code" secureTextEntry />
+                  <Text style={styles.label}>New Master Code</Text>
+                  <TextInput style={styles.input} value={newMaster} onChangeText={setNewMaster} keyboardType="numeric" maxLength={6} placeholder="New 6-digit code" secureTextEntry />
+                  <Text style={styles.label}>Confirm New Master Code</Text>
+                  <TextInput style={styles.input} value={confirmNewMaster} onChangeText={setConfirmNewMaster} keyboardType="numeric" maxLength={6} placeholder="Confirm new code" secureTextEntry onSubmitEditing={handleUpdateMasterCode} />
+                  <TouchableOpacity style={styles.saveBtn} onPress={handleUpdateMasterCode}><Text style={styles.saveBtnText}>Update Master Code</Text></TouchableOpacity>
+                </>
+              )}
+            </View>
           </>
-        ) : (
-          <>
-            <Text style={styles.label}>Current Master Code</Text>
-            <TextInput style={styles.input} value={currentMaster} onChangeText={setCurrentMaster} keyboardType="numeric" maxLength={6} placeholder="Current 6-digit code" secureTextEntry />
-            <Text style={styles.label}>New Master Code</Text>
-            <TextInput style={styles.input} value={newMaster} onChangeText={setNewMaster} keyboardType="numeric" maxLength={6} placeholder="New 6-digit code" secureTextEntry />
-            <Text style={styles.label}>Confirm New Master Code</Text>
-            <TextInput style={styles.input} value={confirmNewMaster} onChangeText={setConfirmNewMaster} keyboardType="numeric" maxLength={6} placeholder="Confirm new code" secureTextEntry onSubmitEditing={handleUpdateMasterCode} />
-            <TouchableOpacity style={styles.saveBtn} onPress={handleUpdateMasterCode}><Text style={styles.saveBtnText}>Update Master Code</Text></TouchableOpacity>
-          </>
+        )}
+
+        {section === 'account' && (
+          <Row title="Profile settings" sub="Add or edit the people using this till" onPress={() => navigation.navigate('ProfileSettings')} />
+        )}
+
+        {section === 'connection' && (
+          <Row title="Multi-terminal connection" sub="Host a session to connect another device" onPress={() => navigation.navigate('HostSession')} />
+        )}
+
+        {(section === 'display' || section === 'access') && (
+          <Text style={[styles.bioSubtext, styles.content]}>These options are not available yet.</Text>
         )}
       </ScrollView>
     </View>

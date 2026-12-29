@@ -5,6 +5,7 @@ import {
   StyleSheet, 
   TouchableOpacity, 
   TextInput, 
+  Alert,
   KeyboardAvoidingView, 
   Platform, 
   Keyboard,
@@ -75,6 +76,7 @@ export default function BarcodeScanScreen({ navigation, route }) {
 
     if (mode === 'checkout') {
       if (handler && product) handler(product);
+      else if (!product) Alert.alert('Not found', `No product with code "${data}"`);
       navigation.goBack();
       return;
     }
@@ -91,7 +93,7 @@ export default function BarcodeScanScreen({ navigation, route }) {
   async function handleBarcodeScanned({ data }) {
     if (handledRef.current) return;
     handledRef.current = true;
-    await processCode(data);
+    await processCode(data.trim());
   }
 
   function handleManualSubmit() {
@@ -110,7 +112,7 @@ export default function BarcodeScanScreen({ navigation, route }) {
         <CameraView
           style={styles.cameraStyle}
           facing="back"
-          barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'code128', 'qr'] }}
+          barcodeScannerSettings={{ barcodeTypes: ['qr', 'ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'code93', 'itf14', 'codabar'] }}
           onBarcodeScanned={handleBarcodeScanned}
           onMountError={() => setCameraError(true)}
         />
@@ -118,7 +120,7 @@ export default function BarcodeScanScreen({ navigation, route }) {
 
       {/* 2. Overlay Sibling placed absolutely on top */}
       {!showManualEntry && !cameraError && (
-        <View style={StyleSheet.absoluteFillObject} pointerEvents="box-none">
+        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           
           <View style={styles.targetContainer}>
             <View style={styles.scanFrame}>
@@ -127,7 +129,7 @@ export default function BarcodeScanScreen({ navigation, route }) {
               <View style={[styles.corner, styles.bottomLeft]} />
               <View style={[styles.corner, styles.bottomRight]} />
             </View>
-            <Text style={styles.hint}>Point camera at a barcode</Text>
+            <Text style={styles.hint}>Point camera at a barcode or QR code</Text>
           </View>
 
           <View style={styles.floatingUI}>
@@ -146,7 +148,7 @@ export default function BarcodeScanScreen({ navigation, route }) {
 
       {/* 3. Error Overlay */}
       {cameraError && (
-        <View style={[StyleSheet.absoluteFillObject, styles.permissionContainer]}>
+        <View style={[StyleSheet.absoluteFill, styles.permissionContainer]}>
           <Text style={styles.permissionText}>
             The camera couldn't start. Try closing and reopening the scanner, or
             restart the app if this keeps happening.
