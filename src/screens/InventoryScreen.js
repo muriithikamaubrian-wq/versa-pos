@@ -7,7 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Search, Plus, ScanLine, FileUp, FileDown, Trash2, X, Save, History, Calendar } from 'lucide-react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
-import { colors, formatKsh } from '../theme/theme';
+import { useTheme, useThemeStyles } from '../theme/ThemeContext';
 import {
   getProducts, addProduct, deleteProduct, getCategories, addCategory, deleteCategory,
   addStock, getStockHistory, getOrders,
@@ -27,6 +27,8 @@ function periodCutoffDate(period) {
 }
 
 export default function InventoryScreen({ navigation }) {
+  const { colors, formatKsh } = useTheme();
+  const styles = useThemeStyles(createStyles);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [query, setQuery] = useState('');
@@ -327,6 +329,8 @@ export default function InventoryScreen({ navigation }) {
 }
 
 function AddCategoryModal({ onCancel, onSaved }) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
   const [name, setName] = useState('');
   async function handleSave() {
     if (!name.trim()) return;
@@ -350,6 +354,8 @@ function AddCategoryModal({ onCancel, onSaved }) {
 }
 
 function AddStockModal({ product, onCancel, onSaved }) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
   const [qty, setQty] = useState('');
   const [history, setHistory] = useState([]);
   const [currentStock, setCurrentStock] = useState(product.stock);
@@ -425,6 +431,8 @@ function AddStockModal({ product, onCancel, onSaved }) {
 }
 
 function AddProductForm({ prefillCode, categories, onCancel, onSaved }) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
   const [name, setName] = useState('');
   const [code, setCode] = useState(prefillCode || '');
   const [category, setCategory] = useState('');
@@ -484,7 +492,7 @@ function AddProductForm({ prefillCode, categories, onCancel, onSaved }) {
           ) : (
             <>
               {/* ⬇️ ADDED: Category Search Bar */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 12, paddingHorizontal: 10, marginTop: 8, marginBottom: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surfaceInput, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 12, paddingHorizontal: 10, marginTop: 8, marginBottom: 8 }}>
                 <Search size={14} color={colors.mutedText} />
                 <TextInput 
                   style={{ flex: 1, paddingVertical: 8, paddingHorizontal: 8, fontSize: 13 }} 
@@ -538,56 +546,56 @@ function AddProductForm({ prefillCode, categories, onCancel, onSaved }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c) => StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 },
-  title: { fontSize: 24, fontWeight: '700', color: colors.bodyText },
-  subtitle: { fontSize: 12, color: colors.mutedText, marginTop: 2 },
+  title: { fontSize: 24, fontWeight: '700', color: c.bodyText },
+  subtitle: { fontSize: 12, color: c.mutedText, marginTop: 2 },
   actionsRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, marginBottom: 8 },
-  primaryAction: { flex: 1, backgroundColor: colors.coffee, borderRadius: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  secondaryDarkAction: { flex: 1, backgroundColor: colors.forest, borderRadius: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  primaryActionText: { color: colors.gradientBottom, fontSize: 12, fontWeight: '600' },
-  outlineAction: { flex: 1, backgroundColor: 'rgba(255,255,255,0.7)', borderWidth: 1, borderColor: '#FFFFFF', borderRadius: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  outlineActionText: { color: colors.bodyText, fontSize: 11, fontWeight: '600' },
-  searchBar: { marginHorizontal: 20, marginBottom: 10, backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: '#FFFFFF' },
-  searchInput: { flex: 1, fontSize: 14, color: colors.ink },
+  primaryAction: { flex: 1, backgroundColor: c.coffee, borderRadius: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  secondaryDarkAction: { flex: 1, backgroundColor: c.forest, borderRadius: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  primaryActionText: { color: c.gradientBottom, fontSize: 12, fontWeight: '600' },
+  outlineAction: { flex: 1, backgroundColor: c.cardBg, borderWidth: 1, borderColor: c.surfaceInput, borderRadius: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  outlineActionText: { color: c.bodyText, fontSize: 11, fontWeight: '600' },
+  searchBar: { marginHorizontal: 20, marginBottom: 10, backgroundColor: c.surfaceGlassStrong, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: c.surfaceInput },
+  searchInput: { flex: 1, fontSize: 14, color: c.ink },
   chipRow: { flexGrow: 0, marginBottom: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20 },
   largeChip: { paddingHorizontal: 18, paddingVertical: 12, borderRadius: 24 },
-  chipActive: { backgroundColor: colors.coffee },
-  chipInactive: { backgroundColor: 'rgba(255,255,255,0.6)', borderWidth: 1, borderColor: colors.cardBorder },
-  chipTextActive: { fontSize: 11, fontWeight: '600', color: colors.gradientBottom },
-  chipTextInactive: { fontSize: 11, fontWeight: '600', color: colors.mutedText },
-  largeChipTextActive: { fontSize: 14, fontWeight: '600', color: colors.gradientBottom },
-  largeChipTextInactive: { fontSize: 14, fontWeight: '600', color: colors.mutedText },
-  addCategoryChip: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.forest, alignItems: 'center', justifyContent: 'center' },
-  emptyText: { fontSize: 13, color: colors.mutedText, textAlign: 'center', marginTop: 24 },
-  productRow: { backgroundColor: colors.cardBg, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', marginBottom: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
-  productName: { fontSize: 14, color: colors.ink, fontWeight: '600' },
-  productMeta: { fontSize: 12, color: colors.mutedText },
-  lowStockBadge: { backgroundColor: '#EF4444', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
-  lowStockText: { color: '#FFFFFF', fontSize: 9, fontWeight: '700' },
-  productPrice: { fontSize: 14, color: colors.bodyText, fontWeight: '600', marginRight: 10 },
-  deleteButton: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.deleteChipBg, alignItems: 'center', justifyContent: 'center' },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(13,26,20,0.6)', justifyContent: 'flex-end' },
-  modalSheet: { backgroundColor: colors.gradientBottom, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '85%' },
-  centerBackdrop: { flex: 1, backgroundColor: 'rgba(13,26,20,0.6)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  centerCard: { width: '100%', backgroundColor: colors.gradientBottom, borderRadius: 20, padding: 20 },
+  chipActive: { backgroundColor: c.coffee },
+  chipInactive: { backgroundColor: c.surfaceGlass, borderWidth: 1, borderColor: c.cardBorder },
+  chipTextActive: { fontSize: 11, fontWeight: '600', color: c.gradientBottom },
+  chipTextInactive: { fontSize: 11, fontWeight: '600', color: c.mutedText },
+  largeChipTextActive: { fontSize: 14, fontWeight: '600', color: c.gradientBottom },
+  largeChipTextInactive: { fontSize: 14, fontWeight: '600', color: c.mutedText },
+  addCategoryChip: { width: 28, height: 28, borderRadius: 14, backgroundColor: c.forest, alignItems: 'center', justifyContent: 'center' },
+  emptyText: { fontSize: 13, color: c.mutedText, textAlign: 'center', marginTop: 24 },
+  productRow: { backgroundColor: c.cardBg, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', marginBottom: 10, borderWidth: 1, borderColor: c.borderGlass },
+  productName: { fontSize: 14, color: c.ink, fontWeight: '600' },
+  productMeta: { fontSize: 12, color: c.mutedText },
+  lowStockBadge: { backgroundColor: c.error, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  lowStockText: { color: c.textInverse, fontSize: 9, fontWeight: '700' },
+  productPrice: { fontSize: 14, color: c.bodyText, fontWeight: '600', marginRight: 10 },
+  deleteButton: { width: 32, height: 32, borderRadius: 16, backgroundColor: c.deleteChipBg, alignItems: 'center', justifyContent: 'center' },
+  modalBackdrop: { flex: 1, backgroundColor: c.overlayStrong, justifyContent: 'flex-end' },
+  modalSheet: { backgroundColor: c.gradientBottom, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '85%' },
+  centerBackdrop: { flex: 1, backgroundColor: c.overlayStrong, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  centerCard: { width: '100%', backgroundColor: c.gradientBottom, borderRadius: 20, padding: 20 },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  modalTitle: { fontSize: 16, fontWeight: '700', color: colors.bodyText },
-  periodPickerSheet: { backgroundColor: colors.gradientBottom, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
-  periodOption: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
-  periodOptionText: { fontSize: 14, color: colors.ink, fontWeight: '500' },
-  label: { fontSize: 10, textTransform: 'uppercase', color: colors.mutedText, fontWeight: '600', marginTop: 10, marginBottom: 4 },
-  input: { backgroundColor: '#FFFFFF', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, borderWidth: 1, borderColor: colors.cardBorder },
-  saveButton: { backgroundColor: colors.coffee, borderRadius: 16, paddingVertical: 14, marginTop: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  saveButtonText: { color: colors.gradientBottom, fontSize: 14, fontWeight: '700' },
-  remainingLabel: { fontSize: 11, textTransform: 'uppercase', color: colors.mutedText, fontWeight: '600' },
-  remainingValue: { fontSize: 32, color: colors.bodyText, fontWeight: '700', marginBottom: 4 },
+  modalTitle: { fontSize: 16, fontWeight: '700', color: c.bodyText },
+  periodPickerSheet: { backgroundColor: c.gradientBottom, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
+  periodOption: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.cardBorder },
+  periodOptionText: { fontSize: 14, color: c.ink, fontWeight: '500' },
+  label: { fontSize: 10, textTransform: 'uppercase', color: c.mutedText, fontWeight: '600', marginTop: 10, marginBottom: 4 },
+  input: { backgroundColor: c.surfaceInput, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, borderWidth: 1, borderColor: c.cardBorder },
+  saveButton: { backgroundColor: c.coffee, borderRadius: 16, paddingVertical: 14, marginTop: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  saveButtonText: { color: c.gradientBottom, fontSize: 14, fontWeight: '700' },
+  remainingLabel: { fontSize: 11, textTransform: 'uppercase', color: c.mutedText, fontWeight: '600' },
+  remainingValue: { fontSize: 32, color: c.bodyText, fontWeight: '700', marginBottom: 4 },
   historyLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 18, marginBottom: 8 },
-  historyLabel: { fontSize: 10, textTransform: 'uppercase', color: colors.mutedText, fontWeight: '700' },
-  historyRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
-  historyNote: { fontSize: 12, color: colors.ink },
-  historyDate: { fontSize: 10, color: colors.mutedText, marginTop: 1 },
-  historyChange: { fontSize: 12, color: colors.forest, fontWeight: '700' },
+  historyLabel: { fontSize: 10, textTransform: 'uppercase', color: c.mutedText, fontWeight: '700' },
+  historyRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: c.cardBorder },
+  historyNote: { fontSize: 12, color: c.ink },
+  historyDate: { fontSize: 10, color: c.mutedText, marginTop: 1 },
+  historyChange: { fontSize: 12, color: c.forest, fontWeight: '700' },
 });
