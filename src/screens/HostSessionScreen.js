@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, Linking, ScrollView } from 'react-native';
 import { ArrowLeft, Wifi, ScanLine, LogOut, Users, Smartphone, Server } from 'lucide-react-native';
 import QRCode from 'react-native-qrcode-svg';
-import { colors } from '../theme/theme';
+import { useTheme, useThemeStyles } from '../theme/ThemeContext';
 import { setScanHandler } from '../utils/scanBridge';
 import NetworkService from '../utils/NetworkService'; // Import the service
 
 export default function HostSessionScreen({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
   const [ipAddress, setIpAddress] = useState('192.168.43.1'); // Default Android Hotspot IP
   const [port] = useState('8080');
   const [sessionMode, setSessionMode] = useState('idle');
@@ -122,7 +124,7 @@ export default function HostSessionScreen({ navigation }) {
 
               {/* Open Hotspot Settings Button */}
               <TouchableOpacity
-                style={[styles.actionBtn, { backgroundColor: '#E0E0E0', marginBottom: 12 }]}
+                style={[styles.actionBtn, { backgroundColor: colors.disabledBg, marginBottom: 12 }]}
                 onPress={() => Linking.openSettings()}
               >
                 <Text style={[styles.btnText, { color: colors.ink }]}>Open Hotspot Settings</Text>
@@ -150,7 +152,7 @@ export default function HostSessionScreen({ navigation }) {
           <View style={styles.activeCard}>
             <Text style={styles.activeTitle}>Session Active</Text>
             <View style={styles.qrContainer}>
-              <QRCode value={generateQrPayload()} size={200} color={colors.ink} backgroundColor="#FFFFFF" />
+              <QRCode value={generateQrPayload()} size={200} color={colors.ink} backgroundColor={colors.cardBgSolid} />
             </View>
             <Text style={styles.activeIP}>Connected via: {ipAddress}:{port}</Text>
 
@@ -174,7 +176,7 @@ export default function HostSessionScreen({ navigation }) {
             </View>
 
             <TouchableOpacity style={styles.stopBtn} onPress={endSession}>
-              <LogOut size={18} color="#FFFFFF" />
+              <LogOut size={18} color={colors.textInverse} />
               <Text style={styles.stopBtnText}>End Session</Text>
             </TouchableOpacity>
           </View>
@@ -195,7 +197,7 @@ export default function HostSessionScreen({ navigation }) {
             </View>
 
             <TouchableOpacity style={styles.stopBtn} onPress={endSession}>
-              <LogOut size={18} color="#FFFFFF" />
+              <LogOut size={18} color={colors.textInverse} />
               <Text style={styles.stopBtnText}>Leave Session</Text>
             </TouchableOpacity>
           </View>
@@ -206,47 +208,47 @@ export default function HostSessionScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.gradientBottom },
+const createStyles = (c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.gradientBottom },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12 },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: colors.bodyText },
-  card: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 24, width: '100%', alignItems: 'center', marginBottom: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
-  cardTitle: { fontSize: 18, fontWeight: '700', color: colors.ink, marginTop: 12 },
-  cardSubtext: { fontSize: 13, color: colors.mutedText, textAlign: 'center', marginTop: 8, marginBottom: 16 },
-  label: { fontSize: 11, textTransform: 'uppercase', color: colors.mutedText, fontWeight: '600', marginBottom: 6, alignSelf: 'flex-start' },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: c.bodyText },
+  card: { backgroundColor: c.cardBg, borderRadius: 20, padding: 24, width: '100%', alignItems: 'center', marginBottom: 20, borderWidth: 1, borderColor: c.borderGlass },
+  cardTitle: { fontSize: 18, fontWeight: '700', color: c.ink, marginTop: 12 },
+  cardSubtext: { fontSize: 13, color: c.mutedText, textAlign: 'center', marginTop: 8, marginBottom: 16 },
+  label: { fontSize: 11, textTransform: 'uppercase', color: c.mutedText, fontWeight: '600', marginBottom: 6, alignSelf: 'flex-start' },
   ipInput: {
     width: '100%',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.surfaceInput,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 16,
-    color: colors.ink,
+    color: c.ink,
     borderWidth: 1,
-    borderColor: colors.cardBorder,
+    borderColor: c.cardBorder,
     marginBottom: 16,
     fontFamily: 'monospace'
   },
-  actionBtn: { backgroundColor: colors.forest, paddingVertical: 12, paddingHorizontal: 24, borderRadius: 12, width: '100%', alignItems: 'center' },
-  btnText: { color: colors.gradientBottom, fontSize: 15, fontWeight: '700' },
+  actionBtn: { backgroundColor: c.forest, paddingVertical: 12, paddingHorizontal: 24, borderRadius: 12, width: '100%', alignItems: 'center' },
+  btnText: { color: c.gradientBottom, fontSize: 15, fontWeight: '700' },
 
-  activeCard: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 24, width: '100%', alignItems: 'center', marginTop: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
-  activeTitle: { fontSize: 20, fontWeight: '700', color: colors.ink, marginBottom: 20 },
-  qrContainer: { padding: 16, backgroundColor: '#FFFFFF', borderRadius: 16 },
-  activeIP: { fontSize: 14, fontWeight: '600', color: colors.coffee, marginTop: 16 },
+  activeCard: { backgroundColor: c.cardBg, borderRadius: 20, padding: 24, width: '100%', alignItems: 'center', marginTop: 20, borderWidth: 1, borderColor: c.borderGlass },
+  activeTitle: { fontSize: 20, fontWeight: '700', color: c.ink, marginBottom: 20 },
+  qrContainer: { padding: 16, backgroundColor: c.cardBgSolid, borderRadius: 16 },
+  activeIP: { fontSize: 14, fontWeight: '600', color: c.coffee, marginTop: 16 },
 
-  connectedSection: { width: '100%', marginTop: 24, padding: 16, backgroundColor: 'rgba(255,255,255,0.5)', borderRadius: 12 },
+  connectedSection: { width: '100%', marginTop: 24, padding: 16, backgroundColor: c.surfaceGlass, borderRadius: 12 },
   connectedHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
-  connectedTitle: { fontSize: 14, fontWeight: '700', color: colors.bodyText },
-  emptyText: { fontSize: 13, color: colors.mutedText, textAlign: 'center', paddingVertical: 8 },
+  connectedTitle: { fontSize: 14, fontWeight: '700', color: c.bodyText },
+  emptyText: { fontSize: 13, color: c.mutedText, textAlign: 'center', paddingVertical: 8 },
   deviceRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: 'rgba(0,0,0,0.05)' },
   deviceDot: { width: 10, height: 10, borderRadius: 5 },
-  deviceName: { flex: 1, fontSize: 14, color: colors.ink, fontWeight: '600' },
-  deviceRole: { fontSize: 12, color: colors.mutedText, backgroundColor: '#EEE', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, overflow: 'hidden' },
+  deviceName: { flex: 1, fontSize: 14, color: c.ink, fontWeight: '600' },
+  deviceRole: { fontSize: 12, color: c.mutedText, backgroundColor: c.chipBg, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, overflow: 'hidden' },
 
-  stopBtn: { flexDirection: 'row', backgroundColor: '#D9534F', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 12, alignItems: 'center', gap: 8, marginTop: 24, width: '100%', justifyContent: 'center' },
-  stopBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  stopBtn: { flexDirection: 'row', backgroundColor: c.error, paddingVertical: 12, paddingHorizontal: 24, borderRadius: 12, alignItems: 'center', gap: 8, marginTop: 24, width: '100%', justifyContent: 'center' },
+  stopBtnText: { color: c.textInverse, fontSize: 15, fontWeight: '700' },
 
-  restrictedTitle: { fontSize: 12, fontWeight: '700', color: colors.mutedText, marginBottom: 8, textTransform: 'uppercase' },
-  restrictedText: { fontSize: 14, color: colors.ink, marginBottom: 4 }
+  restrictedTitle: { fontSize: 12, fontWeight: '700', color: c.mutedText, marginBottom: 8, textTransform: 'uppercase' },
+  restrictedText: { fontSize: 14, color: c.ink, marginBottom: 4 }
 });

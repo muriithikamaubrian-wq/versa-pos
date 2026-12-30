@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Modal, A
 import { LinearGradient } from 'expo-linear-gradient';
 import { UserPlus, Phone, ChevronDown, ChevronUp, X, Save, History, PlusCircle, Search, Trash2 } from 'lucide-react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { colors, formatKsh } from '../theme/theme';
+import { useTheme, useThemeStyles } from '../theme/ThemeContext';
 import { getCustomers, addCustomer, addCustomerTransaction, deleteCustomer } from '../db/database';
 import DueDatePicker from '../components/DueDatePicker';
 
@@ -29,6 +29,8 @@ function isOverdue(dueDate) {
 }
 
 export default function CustomersScreen() {
+  const { colors, formatKsh } = useTheme();
+  const styles = useThemeStyles(createStyles);
   const [customers, setCustomers] = useState([]);
   const [query, setQuery] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -201,6 +203,8 @@ export default function CustomersScreen() {
 }
 
 function AddTransactionModal({ customer, onCancel, onSaved }) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
   const [type, setType] = useState('deposit');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
@@ -263,6 +267,8 @@ function AddTransactionModal({ customer, onCancel, onSaved }) {
 }
 
 function AddCustomerForm({ onCancel, onSaved }) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [deposit, setDeposit] = useState('');
@@ -315,45 +321,45 @@ function AddCustomerForm({ onCancel, onSaved }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c) => StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 },
-  title: { fontSize: 24, fontWeight: '700', color: colors.bodyText },
-  subtitle: { fontSize: 12, color: colors.mutedText, marginTop: 2 },
-  addButton: { backgroundColor: colors.coffee, borderRadius: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  searchBar: { backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: '#FFFFFF' },
-  searchInput: { flex: 1, fontSize: 14, color: colors.ink },
-  emptyText: { fontSize: 13, color: colors.mutedText, textAlign: 'center', marginTop: 24 },
-  addButtonText: { color: colors.gradientBottom, fontSize: 13, fontWeight: '600' },
-  customerCard: { backgroundColor: colors.cardBg, borderRadius: 16, marginBottom: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', overflow: 'hidden' },
+  title: { fontSize: 24, fontWeight: '700', color: c.bodyText },
+  subtitle: { fontSize: 12, color: c.mutedText, marginTop: 2 },
+  addButton: { backgroundColor: c.coffee, borderRadius: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  searchBar: { backgroundColor: c.surfaceGlassStrong, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: c.surfaceInput },
+  searchInput: { flex: 1, fontSize: 14, color: c.ink },
+  emptyText: { fontSize: 13, color: c.mutedText, textAlign: 'center', marginTop: 24 },
+  addButtonText: { color: c.gradientBottom, fontSize: 13, fontWeight: '600' },
+  customerCard: { backgroundColor: c.cardBg, borderRadius: 16, marginBottom: 10, borderWidth: 1, borderColor: c.borderGlass, overflow: 'hidden' },
   customerHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
-  customerName: { fontSize: 14, color: colors.ink, fontWeight: '600' },
+  customerName: { fontSize: 14, color: c.ink, fontWeight: '600' },
   phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  customerPhone: { fontSize: 11, color: colors.mutedText },
+  customerPhone: { fontSize: 11, color: c.mutedText },
   customerFigures: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  deleteButton: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.deleteChipBg || 'rgba(239,68,68,0.12)', alignItems: 'center', justifyContent: 'center' },
-  depositLabel: { fontSize: 10, color: colors.forest, fontWeight: '700' },
-  owedLabel: { fontSize: 10, color: colors.clay, fontWeight: '700' },
-  historySection: { paddingHorizontal: 16, paddingBottom: 12, paddingTop: 4, borderTopWidth: 1, borderTopColor: colors.cardBorder },
+  deleteButton: { width: 28, height: 28, borderRadius: 14, backgroundColor: c.deleteChipBg || 'rgba(239,68,68,0.12)', alignItems: 'center', justifyContent: 'center' },
+  depositLabel: { fontSize: 10, color: c.forest, fontWeight: '700' },
+  owedLabel: { fontSize: 10, color: c.clay, fontWeight: '700' },
+  historySection: { paddingHorizontal: 16, paddingBottom: 12, paddingTop: 4, borderTopWidth: 1, borderTopColor: c.cardBorder },
   historyTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, marginBottom: 6 },
   historyLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  historyLabel: { fontSize: 10, textTransform: 'uppercase', color: colors.mutedText, fontWeight: '700' },
-  addTransactionButton: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.coffee, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
-  addTransactionText: { fontSize: 10, fontWeight: '700', color: colors.gradientBottom },
-  noHistory: { fontSize: 12, color: colors.mutedText },
+  historyLabel: { fontSize: 10, textTransform: 'uppercase', color: c.mutedText, fontWeight: '700' },
+  addTransactionButton: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.coffee, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
+  addTransactionText: { fontSize: 10, fontWeight: '700', color: c.gradientBottom },
+  noHistory: { fontSize: 12, color: c.mutedText },
   historyRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
-  historyDesc: { fontSize: 12, color: colors.ink },
-  historyDate: { fontSize: 10, color: colors.mutedText },
-  historyDueDate: { fontSize: 10, color: colors.mutedText, fontStyle: 'italic' },
-  historyDueDateOverdue: { color: '#EF4444', fontWeight: '700', fontStyle: 'normal' },
+  historyDesc: { fontSize: 12, color: c.ink },
+  historyDate: { fontSize: 10, color: c.mutedText },
+  historyDueDate: { fontSize: 10, color: c.mutedText, fontStyle: 'italic' },
+  historyDueDateOverdue: { color: c.error, fontWeight: '700', fontStyle: 'normal' },
   historyAmount: { fontSize: 12, fontWeight: '600' },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(13,26,20,0.6)', justifyContent: 'flex-end' },
-  modalSheet: { backgroundColor: colors.gradientBottom, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
+  modalBackdrop: { flex: 1, backgroundColor: c.overlayStrong, justifyContent: 'flex-end' },
+  modalSheet: { backgroundColor: c.gradientBottom, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  modalTitle: { fontSize: 16, fontWeight: '700', color: colors.bodyText },
-  label: { fontSize: 10, textTransform: 'uppercase', color: colors.mutedText, fontWeight: '600', marginTop: 10, marginBottom: 4 },
-  input: { backgroundColor: '#FFFFFF', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, borderWidth: 1, borderColor: colors.cardBorder },
+  modalTitle: { fontSize: 16, fontWeight: '700', color: c.bodyText },
+  label: { fontSize: 10, textTransform: 'uppercase', color: c.mutedText, fontWeight: '600', marginTop: 10, marginBottom: 4 },
+  input: { backgroundColor: c.surfaceInput, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, borderWidth: 1, borderColor: c.cardBorder },
   typeOption: { flex: 1, borderWidth: 1.5, borderRadius: 12, paddingVertical: 10, alignItems: 'center' },
-  saveButton: { backgroundColor: colors.coffee, borderRadius: 16, paddingVertical: 14, marginTop: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  saveButtonText: { color: colors.gradientBottom, fontSize: 14, fontWeight: '700' },
+  saveButton: { backgroundColor: c.coffee, borderRadius: 16, paddingVertical: 14, marginTop: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  saveButtonText: { color: c.gradientBottom, fontSize: 14, fontWeight: '700' },
 });
