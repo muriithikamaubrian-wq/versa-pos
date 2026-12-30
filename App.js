@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Platform, AppState } from 'react-native';
+import { View, Text, ActivityIndicator, StyleSheet, Platform, AppState } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -10,7 +10,7 @@ import { LogBox } from 'react-native';
 
 LogBox.ignoreLogs(['Each child in a list should have a unique "key" prop']);
 
-import { colors } from './src/theme/theme';
+import { ThemeProvider, useTheme, useThemeStyles } from './src/theme/ThemeContext';
 import { initDatabase } from './src/db/database';
 
 import CheckoutScreen from './src/screens/CheckoutScreen';
@@ -23,17 +23,18 @@ import SettingsScreen from './src/screens/SettingsScreen';
 import ProfileSettingsScreen from './src/screens/ProfileSettingsScreen';
 import HostSessionScreen from './src/screens/HostSessionScreen'; // <-- ADDED IMPORT
 
-import ProductCodesScreen from './src/screens/ProductCodesScreen';
-import LoadingAnimation from './src/components/LoadingAnimation';
-
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 function TabIcon({ Icon, focused }) {
-  return <Icon size={18} color={focused ? colors.coffee : '#4F5C46'} />;
+  const { colors } = useTheme();
+  return <Icon size={18} color={focused ? colors.coffee : colors.mutedText} />;
 }
 
 function MainTabs() {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -62,20 +63,16 @@ function MainTabs() {
   );
 }
 
-export default function App() {
+function AppInner() {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
+
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(null);
   const [isUnlocked, setIsUnlocked] = useState(false);
 
   const [appState, setAppState] = useState(AppState.currentState);
   const [backgroundTime, setBackgroundTime] = useState(null);
-
-  const [intro, setIntro] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setIntro(false), 1800);
-    return () => clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     initDatabase()
@@ -114,10 +111,6 @@ export default function App() {
     };
   }, [appState, backgroundTime]);
 
-  if (intro || (!ready && !error)) {
-    return <LoadingAnimation />;
-  }
-
   if (!isUnlocked) {
     return <LockScreen onUnlock={() => setIsUnlocked(true)} />;
   }
@@ -126,6 +119,14 @@ export default function App() {
     return (
       <View style={styles.centered}>
         <Text style={styles.errorText}>Failed to start database: {error}</Text>
+      </View>
+    );
+  }
+
+  if (!ready) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color={colors.coffee} />
       </View>
     );
   }
@@ -150,7 +151,6 @@ export default function App() {
           component={ProfileSettingsScreen}
           options={{ presentation: 'card' }}
         />
-        <Stack.Screen name="ProductCodes" component={ProductCodesScreen} />
         {/* --- ADDED HOST SESSION ROUTE --- */}
         <Stack.Screen
           name="HostSession"
@@ -162,11 +162,19 @@ export default function App() {
   );
 }
 
-const styles = StyleSheet.create({
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.gradientBottom },
-  errorText: { color: colors.clay, fontSize: 13, textAlign: 'center', paddingHorizontal: 24 },
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AppInner />
+    </ThemeProvider>
+  );
+}
+
+const createStyles = (c) => StyleSheet.create({
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.gradientBottom },
+  errorText: { color: c.clay, fontSize: 13, textAlign: 'center', paddingHorizontal: 24 },
   tabBar: {
-    backgroundColor: colors.navGradientTop,
+    backgroundColor: c.navGradientTop,
     borderTopWidth: 0,
     height: 64,
     paddingTop: 6,

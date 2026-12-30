@@ -3,7 +3,7 @@
 // this file IS the offline-first data layer.
 
 import * as SQLite from 'expo-sqlite';
-import { PROFILE_COLORS } from '../theme/theme';
+import { getActiveTheme } from '../theme/themes';
 
 let db;
 
@@ -122,6 +122,14 @@ export async function initDatabase() {
       color_hex TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'cashier', -- 'host' | 'cashier'
       created_at TEXT NOT NULL
+    );
+
+    -- Simple key/value store for app preferences (e.g. the active theme).
+    -- Deliberately NOT tied to SCHEMA_VERSION: a version bump drops every
+    -- table above, and a settings change is never worth wiping sales data.
+    CREATE TABLE IF NOT EXISTS settings (
+      key TEXT PRIMARY KEY,
+      value TEXT
     );
   `);
 
@@ -455,16 +463,36 @@ export async function getStockHistory(productId) {
   return database.getAllAsync('SELECT * FROM stock_history WHERE product_id = ? ORDER BY id DESC', [productId]);
 }
 
+// ---------- Settings (theme etc.) ----------
+
+export async function getSetting(key) {
+  const database = await getDb();
+  const row = await database.getFirstAsync('SELECT value FROM settings WHERE key = ?', [key]);
+  return row ? row.value : null;
+}
+
+export async function setSetting(key, value) {
+  const database = await getDb();
+  await database.runAsync(
+    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    [key, String(value)]
+  );
+}
+
 // ---------- Profiles ----------
 // Device-local people. No backend/sync involvement yet — this just makes it
 // possible to say "this sale belongs to Brian" on a single device. The
 // host/join session layer and per-profile QR come next, once this is solid.
 
 async function nextProfileColor(database) {
+  // Colors come from the ACTIVE theme's palette (set via Settings → Themes),
+  // so new profiles match the look the user currently sees. Existing
+  // profiles keep the color that was stored when they were created.
+  const palette = getActiveTheme().charts.profile;
   const existing = await database.getAllAsync('SELECT color_hex FROM profiles');
   const used = new Set(existing.map((r) => r.color_hex));
-  const free = PROFILE_COLORS.find((c) => !used.has(c));
-  return free || PROFILE_COLORS[existing.length % PROFILE_COLORS.length];
+  const free = palette.find((c) => !used.has(c));
+  return free || palette[existing.length % palette.length];
 }
 
 export async function getProfiles() {
