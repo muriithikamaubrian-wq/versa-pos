@@ -2,13 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, StyleSheet } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { ArrowLeft } from 'lucide-react-native';
-import { colors } from '../theme/theme';
+import { useTheme, useThemeStyles } from '../theme/ThemeContext';
 import { getProducts, saveProductLabel } from '../db/database';
 import { codeSvg, nextSku, outputLabel } from '../utils/labels';
 
 const EMPTY = { name: '', category: '', price: '', code_type: 'barcode' };
 
 function Button({ title, onPress, active = true }) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
   return (
     <TouchableOpacity style={[styles.button, !active && styles.outline]} onPress={onPress}>
       <Text style={[styles.buttonText, !active && { color: colors.bodyText }]}>{title}</Text>
@@ -17,6 +19,8 @@ function Button({ title, onPress, active = true }) {
 }
 
 export default function ProductCodesScreen({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
   const [tab, setTab] = useState('new');
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState(EMPTY);
@@ -117,14 +121,14 @@ export default function ProductCodesScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, paddingTop: 40, backgroundColor: colors.gradientBottom },
+const createStyles = (c) => StyleSheet.create({
+  container: { flex: 1, padding: 16, paddingTop: 40, backgroundColor: c.gradientBottom },
   row: { flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 12 },
-  title: { fontSize: 20, fontWeight: '700', color: colors.bodyText },
-  input: { backgroundColor: '#fff', borderRadius: 12, padding: 12, marginBottom: 10, color: '#211C15' },
-  card: { borderWidth: 1, borderColor: colors.mutedText, borderRadius: 12, padding: 12, marginBottom: 10 },
-  text: { color: colors.bodyText },
-  button: { flex: 1, padding: 13, borderRadius: 12, alignItems: 'center', backgroundColor: colors.coffee, borderWidth: 1, borderColor: colors.coffee },
+  title: { fontSize: 20, fontWeight: '700', color: c.bodyText },
+  input: { backgroundColor: c.surfaceInput, borderRadius: 12, padding: 12, marginBottom: 10, color: c.ink },
+  card: { borderWidth: 1, borderColor: c.mutedText, borderRadius: 12, padding: 12, marginBottom: 10 },
+  text: { color: c.bodyText },
+  button: { flex: 1, padding: 13, borderRadius: 12, alignItems: 'center', backgroundColor: c.coffee, borderWidth: 1, borderColor: c.coffee },
   outline: { backgroundColor: 'transparent' },
-  buttonText: { color: '#fff', fontWeight: '700' },
+  buttonText: { color: c.surfaceInput, fontWeight: '700' },
 });

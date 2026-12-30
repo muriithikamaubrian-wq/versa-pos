@@ -4,7 +4,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { ArrowLeft, User, Camera, Trash2, Plus } from 'lucide-react-native';
 
-import { colors, fonts } from '../theme/theme';
+import { useTheme, useThemeStyles } from '../theme/ThemeContext';
+import { fonts } from '../theme/theme'; // font stack is the same in every theme
 import { getProfiles, addProfile, updateProfile, deleteProfile } from '../db/database';
 
 // REMOVED FileSystem. We now use Base64 strings instead.
@@ -37,6 +38,8 @@ function initials(name) {
 }
 
 function Avatar({ name, photoUri, colorHex, size = 48 }) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
     const dim = { width: size, height: size, borderRadius: size / 2 };
     if (photoUri) {
         return <Image source={{ uri: photoUri }} style={[dim, { borderWidth: 2, borderColor: colorHex }]} />;
@@ -49,6 +52,8 @@ function Avatar({ name, photoUri, colorHex, size = 48 }) {
 }
 
 export default function ProfileSettingsScreen({ navigation }) {
+  const { colors, fonts } = useTheme();
+  const styles = useThemeStyles(createStyles);
     const [profiles, setProfiles] = useState([]);
     const [mode, setMode] = useState('list'); // 'list' | 'form'
     const [editingId, setEditingId] = useState(null);
@@ -134,11 +139,11 @@ export default function ProfileSettingsScreen({ navigation }) {
                                 <Image source={{ uri: formPhoto }} style={styles.photoPreview} />
                             ) : (
                                 <View style={[styles.photoPreview, styles.avatarFallback, { backgroundColor: colors.sage }]}>
-                                    <Camera size={26} color="#FFF" />
+                                    <Camera size={26} color={colors.textInverse} />
                                 </View>
                             )}
                             <View style={styles.photoBadge}>
-                                <Camera size={13} color="#FFF" />
+                                <Camera size={13} color={colors.textInverse} />
                             </View>
                         </TouchableOpacity>
                         <Text style={styles.photoHint}>Tap to choose from gallery</Text>
@@ -216,8 +221,8 @@ export default function ProfileSettingsScreen({ navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.gradientBottom },
+const createStyles = (c) => StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.gradientBottom },
     header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
@@ -226,13 +231,13 @@ const styles = StyleSheet.create({
         paddingTop: 16,
         paddingBottom: 12,
     },
-    headerTitle: { fontSize: 18, fontFamily: fonts.headingMedium, color: colors.bodyText },
+    headerTitle: { fontSize: 18, fontFamily: fonts.headingMedium, color: c.bodyText },
     content: { paddingHorizontal: 20 },
 
     emptyState: { alignItems: 'center', paddingVertical: 48, gap: 12 },
     emptyText: {
         fontFamily: fonts.body,
-        color: colors.mutedText,
+        color: c.mutedText,
         textAlign: 'center',
         paddingHorizontal: 24,
         fontSize: 14,
@@ -241,18 +246,18 @@ const styles = StyleSheet.create({
     profileCard: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: colors.cardBgSolid,
+        backgroundColor: c.cardBgSolid,
         borderRadius: 16,
         padding: 14,
         marginBottom: 12,
         borderWidth: 1,
-        borderColor: colors.cardBorder,
+        borderColor: c.cardBorder,
     },
-    profileName: { fontSize: 15, fontFamily: fonts.bodySemibold, color: colors.bodyText },
+    profileName: { fontSize: 15, fontFamily: fonts.bodySemibold, color: c.bodyText },
     colorRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
     colorDot: { width: 9, height: 9, borderRadius: 5 },
-    profileRole: { fontSize: 12, fontFamily: fonts.body, color: colors.mutedText },
-    chevron: { fontSize: 20, color: colors.mutedText },
+    profileRole: { fontSize: 12, fontFamily: fonts.body, color: c.mutedText },
+    chevron: { fontSize: 20, color: c.mutedText },
 
     avatarFallback: { alignItems: 'center', justifyContent: 'center' },
     avatarInitials: { color: '#FFF', fontFamily: fonts.bodySemibold },
@@ -262,13 +267,13 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         gap: 8,
-        backgroundColor: colors.forest,
+        backgroundColor: c.forest,
         paddingVertical: 16,
         borderRadius: 16,
         marginTop: 8,
         marginBottom: 40,
     },
-    addBtnText: { color: colors.gradientBottom, fontSize: 15, fontFamily: fonts.bodySemibold },
+    addBtnText: { color: c.gradientBottom, fontSize: 15, fontFamily: fonts.bodySemibold },
 
     photoPickerWrap: { alignItems: 'center', marginTop: 12, marginBottom: 8 },
     photoPickerBtn: { position: 'relative' },
@@ -280,42 +285,42 @@ const styles = StyleSheet.create({
         width: 28,
         height: 28,
         borderRadius: 14,
-        backgroundColor: colors.coffee,
+        backgroundColor: c.coffee,
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: 2,
-        borderColor: colors.gradientBottom,
+        borderColor: c.gradientBottom,
     },
-    photoHint: { fontSize: 12, fontFamily: fonts.body, color: colors.mutedText, marginTop: 10 },
+    photoHint: { fontSize: 12, fontFamily: fonts.body, color: c.mutedText, marginTop: 10 },
 
     label: {
         fontSize: 12,
         fontFamily: fonts.bodySemibold,
-        color: colors.mutedText,
+        color: c.mutedText,
         marginTop: 20,
         marginBottom: 6,
         textTransform: 'uppercase',
     },
     input: {
-        backgroundColor: colors.cardBgSolid,
+        backgroundColor: c.cardBgSolid,
         borderWidth: 1,
-        borderColor: colors.cardBorder,
+        borderColor: c.cardBorder,
         borderRadius: 12,
         paddingHorizontal: 16,
         paddingVertical: 14,
         fontSize: 16,
         fontFamily: fonts.body,
-        color: colors.bodyText,
+        color: c.bodyText,
     },
 
     saveBtn: {
-        backgroundColor: colors.forest,
+        backgroundColor: c.forest,
         paddingVertical: 16,
         borderRadius: 16,
         alignItems: 'center',
         marginTop: 30,
     },
-    saveBtnText: { color: colors.gradientBottom, fontSize: 16, fontFamily: fonts.bodySemibold },
+    saveBtnText: { color: c.gradientBottom, fontSize: 16, fontFamily: fonts.bodySemibold },
 
     deleteBtn: {
         flexDirection: 'row',
@@ -326,32 +331,5 @@ const styles = StyleSheet.create({
         marginTop: 12,
         marginBottom: 40,
     },
-    deleteBtnText: { color: colors.clay, fontSize: 14, fontFamily: fonts.bodySemibold },
-});// Add these to your imports at the top of ProfileSettingsScreen.js:
-import { ScanLine } from 'lucide-react-native';
-import { setScanHandler } from '../utils/scanBridge';
-
-// Add this function inside the ProfileSettingsScreen component (above the return):
-function handleJoinScan() {
-    setScanHandler((data) => {
-        try {
-            const parsed = JSON.parse(data);
-            if (parsed.app === 'versa' && parsed.ip) {
-                Alert.alert('Joining Session', `Connecting to ${parsed.hostName} at ${parsed.ip}...`);
-                // TODO: Initialize WebSocket client here using parsed.ip and parsed.port
-                navigation.goBack();
-            } else {
-                Alert.alert('Invalid QR', 'This is not a Versa host QR code.');
-            }
-        } catch (e) {
-            Alert.alert('Invalid QR', 'Could not read the session code.');
-        }
-    });
-    navigation.navigate('BarcodeScan', { mode: 'join_session' });
-}
-
-// Add this button INSIDE the ScrollView, just below the "Add Profile" TouchableOpacity:
-<TouchableOpacity style={[styles.addBtn, { backgroundColor: colors.coffee, marginTop: 12 }]} onPress={handleJoinScan}>
-    <ScanLine size={18} color={colors.gradientBottom} />
-    <Text style={styles.addBtnText}>Scan to Join Session</Text>
-</TouchableOpacity>
+    deleteBtnText: { color: c.clay, fontSize: 14, fontFamily: fonts.bodySemibold },
+});

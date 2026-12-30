@@ -1,9 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Animated, StyleSheet } from 'react-native';
-import { colors } from '../theme/theme';
+import { useTheme, useThemeStyles } from '../theme/ThemeContext';
 
 // Barcode bars rising in a wave while the app loads
 export default function LoadingAnimation() {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
   const bars = useRef([4, 9, 5, 12, 4, 7, 10, 5].map((width) => ({ width, value: new Animated.Value(0.3) }))).current;
 
   useEffect(() => {
@@ -25,8 +27,8 @@ export default function LoadingAnimation() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.gradientBottom },
+const createStyles = (c) => StyleSheet.create({
+  screen: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.gradientBottom },
   bars: { flexDirection: 'row', gap: 5, alignItems: 'center' },
-  name: { marginTop: 18, fontWeight: '800', letterSpacing: 4, color: colors.bodyText },
+  name: { marginTop: 18, fontWeight: '800', letterSpacing: 4, color: c.bodyText },
 });

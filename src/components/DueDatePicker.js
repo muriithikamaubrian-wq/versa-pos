@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
-import { colors } from '../theme/theme';
+import { useTheme, useThemeStyles } from '../theme/ThemeContext';
 
 // Friendly due-date entry: quick presets for the common cases, plus a
 // Day / Month / Year row (Kenyan DD/MM/YYYY order) for anything custom.
@@ -37,6 +37,8 @@ function friendly(iso) {
 }
 
 export default function DueDatePicker({ value, onChange, label = 'Due Date (optional)' }) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
   const [showCustom, setShowCustom] = useState(false);
   const [day, setDay] = useState('');
   const [month, setMonth] = useState('');
@@ -161,15 +163,15 @@ export default function DueDatePicker({ value, onChange, label = 'Due Date (opti
   );
 }
 
-const styles = StyleSheet.create({
-  label: { fontSize: 10, textTransform: 'uppercase', color: colors.mutedText, fontWeight: '600', marginTop: 10, marginBottom: 4 },
-  presetChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.6)', borderWidth: 1, borderColor: colors.cardBorder },
-  presetChipActive: { backgroundColor: colors.coffee, borderColor: colors.coffee },
-  presetChipText: { fontSize: 11, fontWeight: '600', color: colors.mutedText },
-  presetChipTextActive: { color: colors.gradientBottom },
-  dateField: { backgroundColor: '#FFFFFF', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: 14, borderWidth: 1, borderColor: colors.cardBorder, width: 50, textAlign: 'center' },
-  fieldCaption: { fontSize: 9, color: colors.mutedText, marginTop: 3 },
-  dateSep: { fontSize: 14, color: colors.mutedText, fontWeight: '700', marginTop: -14 },
-  dueSummary: { fontSize: 12, color: colors.coffee, fontWeight: '700' },
-  clearText: { fontSize: 11, color: colors.clay, fontWeight: '600' },
+const createStyles = (c) => StyleSheet.create({
+  label: { fontSize: 10, textTransform: 'uppercase', color: c.mutedText, fontWeight: '600', marginTop: 10, marginBottom: 4 },
+  presetChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14, backgroundColor: c.surfaceGlass, borderWidth: 1, borderColor: c.cardBorder },
+  presetChipActive: { backgroundColor: c.coffee, borderColor: c.coffee },
+  presetChipText: { fontSize: 11, fontWeight: '600', color: c.mutedText },
+  presetChipTextActive: { color: c.gradientBottom },
+  dateField: { backgroundColor: c.surfaceInput, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: 14, borderWidth: 1, borderColor: c.cardBorder, width: 50, textAlign: 'center' },
+  fieldCaption: { fontSize: 9, color: c.mutedText, marginTop: 3 },
+  dateSep: { fontSize: 14, color: c.mutedText, fontWeight: '700', marginTop: -14 },
+  dueSummary: { fontSize: 12, color: c.coffee, fontWeight: '700' },
+  clearText: { fontSize: 11, color: c.clay, fontWeight: '600' },
 });
