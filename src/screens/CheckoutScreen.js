@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Alert, M
 import { LinearGradient } from 'expo-linear-gradient';
 import { Search, ScanLine, Minus, Plus, X, Banknote, Smartphone, Clock3, Settings } from 'lucide-react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { colors, formatKsh, paymentTypeInfo, PAYMENT_TYPES } from '../theme/theme';
+import { useTheme, useThemeStyles } from '../theme/ThemeContext';
 import { getProducts, findProductByCode, createOrder, getCustomers } from '../db/database';
 import NotificationBell from '../components/NotificationBell';
 import { handleReceipt } from '../utils/labels';
@@ -15,6 +15,9 @@ function newTab() {
 }
 
 export default function CheckoutScreen({ navigation }) {
+    const { colors, formatKsh, paymentTypeInfo } = useTheme();
+    const styles = useThemeStyles(createStyles);
+
     const [query, setQuery] = useState('');
     const [products, setProducts] = useState([]);
     const [tabs, setTabs] = useState([newTab()]);
@@ -230,7 +233,7 @@ export default function CheckoutScreen({ navigation }) {
                         </View>
                         <View style={styles.stepper}>
                             <TouchableOpacity style={styles.stepperMinus} onPress={() => updateQty(item.productId, -1)}>
-                                <Minus size={12} color="#FFFFFF" />
+                                <Minus size={12} color={colors.textInverse} />
                             </TouchableOpacity>
                             <TextInput
                                 style={styles.stepperQtyInput}
@@ -241,7 +244,7 @@ export default function CheckoutScreen({ navigation }) {
                                 selectTextOnFocus
                             />
                             <TouchableOpacity style={styles.stepperPlus} onPress={() => updateQty(item.productId, 1)}>
-                                <Plus size={12} color="#FFFFFF" />
+                                <Plus size={12} color={colors.textInverse} />
                             </TouchableOpacity>
                         </View>
                     </View>
@@ -275,6 +278,9 @@ export default function CheckoutScreen({ navigation }) {
 }
 
 function PaymentTypeModal({ total, onCancel, onConfirm }) {
+    const { colors, formatKsh, PAYMENT_TYPES } = useTheme();
+    const styles = useThemeStyles(createStyles);
+
     const [selected, setSelected] = useState(null);
     const [customers, setCustomers] = useState([]);
     const [customerQuery, setCustomerQuery] = useState('');
@@ -364,59 +370,59 @@ function PaymentTypeModal({ total, onCancel, onConfirm }) {
     );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c) => StyleSheet.create({
     container: { flex: 1 },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10 },
-    title: { fontSize: 24, fontWeight: '700', color: colors.bodyText },
-    subtitle: { fontSize: 12, color: colors.mutedText },
+    title: { fontSize: 24, fontWeight: '700', color: c.bodyText },
+    subtitle: { fontSize: 12, color: c.mutedText },
     profileDot: { width: 8, height: 8, borderRadius: 4 },
     tabRow: { flexGrow: 0, marginBottom: 10 },
     tabChip: { flexDirection: 'row', alignItems: 'center', borderRadius: 20, overflow: 'hidden' },
-    tabChipActive: { backgroundColor: colors.coffee },
-    tabChipInactive: { backgroundColor: 'rgba(255,255,255,0.6)', borderWidth: 1, borderColor: colors.cardBorder },
+    tabChipActive: { backgroundColor: c.coffee },
+    tabChipInactive: { backgroundColor: c.surfaceGlass, borderWidth: 1, borderColor: c.cardBorder },
     tabChipLabelArea: { paddingHorizontal: 12, paddingVertical: 7 },
     tabCloseButton: { paddingHorizontal: 10, paddingVertical: 7, borderLeftWidth: 1 },
-    tabTextActive: { fontSize: 12, fontWeight: '600', color: colors.gradientBottom },
-    tabTextInactive: { fontSize: 12, fontWeight: '600', color: colors.mutedText },
-    addTabButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.forest, alignItems: 'center', justifyContent: 'center' },
+    tabTextActive: { fontSize: 12, fontWeight: '600', color: c.gradientBottom },
+    tabTextInactive: { fontSize: 12, fontWeight: '600', color: c.mutedText },
+    addTabButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: c.forest, alignItems: 'center', justifyContent: 'center' },
     searchRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
-    searchBar: { flex: 1, backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: '#FFFFFF' },
-    searchInput: { flex: 1, fontSize: 14, color: colors.ink },
-    scanButton: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.coffee, alignItems: 'center', justifyContent: 'center' },
-    scanHint: { fontSize: 10, color: colors.mutedText, paddingHorizontal: 20, marginTop: 4 },
-    suggestions: { marginHorizontal: 20, marginTop: 6, backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden' },
-    suggestionRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
-    suggestionName: { fontSize: 13, color: colors.ink, fontWeight: '600' },
-    suggestionPrice: { fontSize: 13, color: colors.coffee, fontWeight: '600' },
+    searchBar: { flex: 1, backgroundColor: c.surfaceGlassStrong, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: c.cardBgSolid },
+    searchInput: { flex: 1, fontSize: 14, color: c.ink },
+    scanButton: { width: 48, height: 48, borderRadius: 16, backgroundColor: c.coffee, alignItems: 'center', justifyContent: 'center' },
+    scanHint: { fontSize: 10, color: c.mutedText, paddingHorizontal: 20, marginTop: 4 },
+    suggestions: { marginHorizontal: 20, marginTop: 6, backgroundColor: c.cardBgSolid, borderRadius: 16, overflow: 'hidden' },
+    suggestionRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.cardBorder },
+    suggestionName: { fontSize: 13, color: c.ink, fontWeight: '600' },
+    suggestionPrice: { fontSize: 13, color: c.coffee, fontWeight: '600' },
     cartList: { flex: 1 },
-    sectionLabel: { fontSize: 11, letterSpacing: 1, color: colors.mutedText, fontWeight: '600', marginBottom: 10 },
-    emptyText: { fontSize: 13, color: colors.mutedText, textAlign: 'center', marginTop: 24 },
-    cartRow: { backgroundColor: colors.cardBg, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
-    cartItemName: { fontSize: 14, color: colors.ink, fontWeight: '600' },
-    cartItemPrice: { fontSize: 12, color: colors.coffee, fontWeight: '600', marginTop: 2 },
-    stepper: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.chipBg, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 4 },
-    stepperMinus: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
-    stepperPlus: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.coffee, alignItems: 'center', justifyContent: 'center' },
-    stepperQty: { fontSize: 14, fontWeight: '600', color: colors.ink, width: 16, textAlign: 'center' },
-    stepperQtyInput: { fontSize: 14, fontWeight: '600', color: colors.ink, width: 36, textAlign: 'center', padding: 0 },
-    footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, backgroundColor: 'rgba(255,255,255,0.6)', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.5)' },
+    sectionLabel: { fontSize: 11, letterSpacing: 1, color: c.mutedText, fontWeight: '600', marginBottom: 10 },
+    emptyText: { fontSize: 13, color: c.mutedText, textAlign: 'center', marginTop: 24 },
+    cartRow: { backgroundColor: c.cardBg, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, borderWidth: 1, borderColor: c.surfaceGlass },
+    cartItemName: { fontSize: 14, color: c.ink, fontWeight: '600' },
+    cartItemPrice: { fontSize: 12, color: c.coffee, fontWeight: '600', marginTop: 2 },
+    stepper: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.chipBg, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 4 },
+    stepperMinus: { width: 24, height: 24, borderRadius: 12, backgroundColor: c.sage, alignItems: 'center', justifyContent: 'center' },
+    stepperPlus: { width: 24, height: 24, borderRadius: 12, backgroundColor: c.coffee, alignItems: 'center', justifyContent: 'center' },
+    stepperQty: { fontSize: 14, fontWeight: '600', color: c.ink, width: 16, textAlign: 'center' },
+    stepperQtyInput: { fontSize: 14, fontWeight: '600', color: c.ink, width: 36, textAlign: 'center', padding: 0 },
+    footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, backgroundColor: c.surfaceGlass, borderTopWidth: 1, borderTopColor: c.surfaceGlass },
     totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-    totalLabel: { fontSize: 14, color: colors.mutedText },
-    totalValue: { fontSize: 24, fontWeight: '700', color: colors.bodyText },
+    totalLabel: { fontSize: 14, color: c.mutedText },
+    totalValue: { fontSize: 24, fontWeight: '700', color: c.bodyText },
     chargeButton: { borderRadius: 16, paddingVertical: 14, alignItems: 'center' },
-    chargeButtonText: { color: colors.gradientBottom, fontSize: 15, fontWeight: '700' },
-    modalBackdrop: { flex: 1, backgroundColor: 'rgba(13,26,20,0.6)', justifyContent: 'flex-end' },
-    modalSheet: { backgroundColor: colors.gradientBottom, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '80%' },
+    chargeButtonText: { color: c.gradientBottom, fontSize: 15, fontWeight: '700' },
+    modalBackdrop: { flex: 1, backgroundColor: c.overlayStrong, justifyContent: 'flex-end' },
+    modalSheet: { backgroundColor: c.gradientBottom, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '80%' },
     modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    modalTitle: { fontSize: 16, fontWeight: '700', color: colors.bodyText },
-    modalTotal: { fontSize: 28, fontWeight: '700', color: colors.bodyText, marginTop: 4 },
+    modalTitle: { fontSize: 16, fontWeight: '700', color: c.bodyText },
+    modalTotal: { fontSize: 28, fontWeight: '700', color: c.bodyText, marginTop: 4 },
     paymentOption: { flex: 1, borderWidth: 1.5, borderRadius: 16, paddingVertical: 14, alignItems: 'center', gap: 6 },
     paymentOptionText: { fontSize: 11, fontWeight: '700' },
-    label: { fontSize: 10, textTransform: 'uppercase', color: colors.mutedText, fontWeight: '600', marginTop: 10, marginBottom: 4 },
-    input: { backgroundColor: '#FFFFFF', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, borderWidth: 1, borderColor: colors.cardBorder },
+    label: { fontSize: 10, textTransform: 'uppercase', color: c.mutedText, fontWeight: '600', marginTop: 10, marginBottom: 4 },
+    input: { backgroundColor: c.cardBgSolid, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, borderWidth: 1, borderColor: c.cardBorder },
     customerPickRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, paddingHorizontal: 8, borderRadius: 10 },
-    customerPickName: { fontSize: 13, color: colors.ink, fontWeight: '600' },
-    customerPickOwed: { fontSize: 12, color: colors.clay },
-    saveButton: { backgroundColor: colors.coffee, borderRadius: 16, paddingVertical: 14, marginTop: 18, alignItems: 'center' },
-    saveButtonText: { color: colors.gradientBottom, fontSize: 14, fontWeight: '700' },
+    customerPickName: { fontSize: 13, color: c.ink, fontWeight: '600' },
+    customerPickOwed: { fontSize: 12, color: c.clay },
+    saveButton: { backgroundColor: c.coffee, borderRadius: 16, paddingVertical: 14, marginTop: 18, alignItems: 'center' },
+    saveButtonText: { color: c.gradientBottom, fontSize: 14, fontWeight: '700' },
 });
