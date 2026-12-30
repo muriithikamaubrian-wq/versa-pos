@@ -4,14 +4,16 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import { Fingerprint } from 'lucide-react-native'; // ⬅️ Added for the scanning icon
+import { useTheme, useThemeStyles } from '../theme/ThemeContext';
 
 // Keys for Secure Storage
-const BACKUP_KEY = 'versa_backup_hash'; 
-const LOGIN_KEY = 'versa_login_hash';   
-const BIO_KEY = 'versa_bio_enabled';    
+const BACKUP_KEY = 'versa_backup_hash';
+const LOGIN_KEY = 'versa_login_hash';
+const BIO_KEY = 'versa_bio_enabled';
 
 // Helper Component: Manual Fingerprint button (only shows if PIN is visible)
 function BioButton({ triggerBiometric }) {
+  const styles = useThemeStyles(createStyles);
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -30,9 +32,12 @@ function BioButton({ triggerBiometric }) {
 }
 
 export default function LockScreen({ onUnlock }) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
+
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
-  const [screenState, setScreenState] = useState('loading'); 
+  const [screenState, setScreenState] = useState('loading');
   const [showPinInput, setShowPinInput] = useState(true); // ⬅️ ADDED: Controls PIN visibility
 
   useEffect(() => {
@@ -42,7 +47,7 @@ export default function LockScreen({ onUnlock }) {
   async function checkSetup() {
     const backup = await SecureStore.getItemAsync(BACKUP_KEY);
     const login = await SecureStore.getItemAsync(LOGIN_KEY);
-    
+
     if (!backup) {
       setScreenState('setup_backup');
       setShowPinInput(true);
@@ -51,7 +56,7 @@ export default function LockScreen({ onUnlock }) {
       setShowPinInput(true);
     } else {
       setScreenState('login');
-      
+
       const bioEnabled = await SecureStore.getItemAsync(BIO_KEY);
       if (bioEnabled === 'true') {
         setShowPinInput(false); // ⬅️ ADDED: Hide PIN initially
@@ -66,14 +71,14 @@ export default function LockScreen({ onUnlock }) {
     try {
       const hasHardware = await LocalAuthentication.hasHardwareAsync();
       const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-      
+
       if (hasHardware && isEnrolled) {
         const result = await LocalAuthentication.authenticateAsync({
           promptMessage: 'Verify to open Versa POS',
           cancelLabel: 'Use PIN',
-          disableDeviceFallback: false, 
+          disableDeviceFallback: false,
         });
-        
+
         if (result.success) {
           onUnlock();
         } else {
@@ -82,8 +87,8 @@ export default function LockScreen({ onUnlock }) {
       } else {
         setShowPinInput(true); // ⬅️ ADDED: If hardware missing, show PIN pad
       }
-    } catch (e) { 
-      console.log(e); 
+    } catch (e) {
+      console.log(e);
       setShowPinInput(true); // ⬅️ ADDED: On error, show PIN pad
     }
   }
@@ -100,7 +105,7 @@ export default function LockScreen({ onUnlock }) {
       await SecureStore.setItemAsync(BACKUP_KEY, await hashPin(pin));
       setPin(''); setConfirmPin('');
       setScreenState('setup_login');
-    } 
+    }
     else if (screenState === 'setup_login') {
       if (pin.length < 4) return Alert.alert("Too short", "PIN must be at least 4 digits.");
       if (confirmPin === '') { setConfirmPin(pin); setPin(''); return; }
@@ -111,9 +116,9 @@ export default function LockScreen({ onUnlock }) {
   }
 
   async function handleLogin(pinValue) {
-    const currentPin = pinValue || pin; 
+    const currentPin = pinValue || pin;
     if (currentPin.length < 4) return;
-    
+
     if (await hashPin(currentPin) === await SecureStore.getItemAsync(LOGIN_KEY)) {
       onUnlock();
     } else {
@@ -156,7 +161,7 @@ export default function LockScreen({ onUnlock }) {
       {/* ⬅️ ADDED: Fingerprint Scanning UI (Shows when PIN is hidden) */}
       {screenState === 'login' && !showPinInput && (
         <View style={styles.bioWaitingContainer}>
-          <Fingerprint size={60} color="#4A6741" />
+          <Fingerprint size={60} color={colors.forest} />
           <Text style={styles.bioWaitingText}>Waiting for biometrics...</Text>
         </View>
       )}
@@ -165,7 +170,7 @@ export default function LockScreen({ onUnlock }) {
       {(screenState !== 'login' || showPinInput) && (
         <>
           {screenState === 'login' && (
-            <Text style={{ fontSize: 14, color: '#666', marginBottom: 20 }}>Enter PIN</Text>
+            <Text style={{ fontSize: 14, color: colors.mutedText, marginBottom: 20 }}>Enter PIN</Text>
           )}
 
           <TextInput
@@ -174,7 +179,7 @@ export default function LockScreen({ onUnlock }) {
             onChangeText={(text) => {
               setPin(text);
               if (screenState === 'login' && text.length === 4) {
-                handleLogin(text); 
+                handleLogin(text);
               }
             }}
             keyboardType="numeric"
@@ -200,7 +205,7 @@ export default function LockScreen({ onUnlock }) {
           </TouchableOpacity>
         </>
       )}
-      
+
       {screenState === 'forgot_pin' && (
         <TouchableOpacity onPress={() => { setPin(''); setScreenState('login'); }} style={{ marginTop: 15 }}>
           <Text style={styles.linkTextSecondary}>Go Back</Text>
@@ -210,27 +215,27 @@ export default function LockScreen({ onUnlock }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F1E3', justifyContent: 'center', alignItems: 'center', padding: 30 },
-  logo: { fontSize: 48, fontWeight: '800', color: '#4A6741', marginBottom: 10 },
-  subtitle: { fontSize: 18, color: '#333', fontWeight: '600', marginBottom: 5, textAlign: 'center' },
-  subtext: { fontSize: 13, color: '#666', marginBottom: 30, textAlign: 'center', paddingHorizontal: 20, lineHeight: 18 },
-  pinInput: { width: '100%', height: 60, backgroundColor: '#FFF', borderRadius: 16, textAlign: 'center', fontSize: 28, fontWeight: '700', borderWidth: 2, borderColor: '#4A6741', color: '#333', letterSpacing: 10 },
-  button: { width: '100%', backgroundColor: '#4A6741', paddingVertical: 16, borderRadius: 16, marginTop: 30, alignItems: 'center' },
-  buttonText: { color: '#F7F1E3', fontSize: 16, fontWeight: '700' },
-  linkText: { color: '#4A6741', fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
-  linkTextSecondary: { color: '#888', fontSize: 12, textDecorationLine: 'underline' },
+const createStyles = (c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.gradientBottom, justifyContent: 'center', alignItems: 'center', padding: 30 },
+  logo: { fontSize: 48, fontWeight: '800', color: c.forest, marginBottom: 10 },
+  subtitle: { fontSize: 18, color: c.bodyText, fontWeight: '600', marginBottom: 5, textAlign: 'center' },
+  subtext: { fontSize: 13, color: c.mutedText, marginBottom: 30, textAlign: 'center', paddingHorizontal: 20, lineHeight: 18 },
+  pinInput: { width: '100%', height: 60, backgroundColor: c.surfaceInput, borderRadius: 16, textAlign: 'center', fontSize: 28, fontWeight: '700', borderWidth: 2, borderColor: c.forest, color: c.ink, letterSpacing: 10 },
+  button: { width: '100%', backgroundColor: c.forest, paddingVertical: 16, borderRadius: 16, marginTop: 30, alignItems: 'center' },
+  buttonText: { color: c.onPrimary, fontSize: 16, fontWeight: '700' },
+  linkText: { color: c.forest, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
+  linkTextSecondary: { color: c.mutedText, fontSize: 12, textDecorationLine: 'underline' },
   // ⬅️ ADDED: Styles for the fingerprint waiting screen
-  bioWaitingContainer: { 
-    flex: 1, 
-    justifyContent: 'center', 
-    alignItems: 'center', 
-    marginTop: -40 
+  bioWaitingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: -40
   },
-  bioWaitingText: { 
-    color: '#666', 
-    fontSize: 14, 
-    marginTop: 20, 
-    fontWeight: '500' 
+  bioWaitingText: {
+    color: c.mutedText,
+    fontSize: 14,
+    marginTop: 20,
+    fontWeight: '500'
   }
 });

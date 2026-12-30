@@ -3,9 +3,9 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ScrollView,
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { ArrowLeft, ShieldCheck, KeyRound, Fingerprint } from 'lucide-react-native';
+import { ArrowLeft, ShieldCheck, KeyRound, Fingerprint, Check } from 'lucide-react-native';
 
-import { colors } from '../theme/theme';
+import { useTheme, useThemeStyles } from '../theme/ThemeContext';
 
 const BACKUP_KEY = 'versa_backup_hash';
 const LOGIN_KEY = 'versa_login_hash';
@@ -33,6 +33,8 @@ const SECTIONS = [
 ];
 
 function Row({ title, sub, onPress }) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
   return (
     <TouchableOpacity style={styles.bioCard} onPress={onPress}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -46,7 +48,41 @@ function Row({ title, sub, onPress }) {
   );
 }
 
+// A palette card in the theme picker: shows the theme's gradient, primary
+// and accent colours as swatches, with a check mark on the active one.
+function ThemeOption({ theme, active, onPress }) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
+  const swatches = [
+    ...theme.tokens.background.gradient,
+    theme.tokens.brand.primary,
+    theme.tokens.brand.accent,
+    theme.tokens.feedback.success,
+    theme.tokens.feedback.error,
+  ];
+  return (
+    <TouchableOpacity style={[styles.themeCard, active && styles.themeCardActive]} onPress={onPress}>
+      <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={styles.themeName}>{theme.name}</Text>
+          {theme.dark && <Text style={styles.darkBadge}>DARK</Text>}
+        </View>
+        <Text style={styles.themeSub}>{theme.description}</Text>
+        <View style={styles.swatchRow}>
+          {swatches.map((hex, i) => (
+            <View key={i} style={[styles.swatch, { backgroundColor: hex }]} />
+          ))}
+        </View>
+      </View>
+      {active && <Check size={20} color={colors.coffee} />}
+    </TouchableOpacity>
+  );
+}
+
 export default function SettingsScreen({ navigation }) {
+  const { colors, themeId, setThemeId, themes } = useTheme();
+  const styles = useThemeStyles(createStyles);
+
   const [activeTab, setActiveTab] = useState('pin');
   const [section, setSection] = useState(null);
   const [receipt, setReceipt] = useState('ask');
@@ -148,9 +184,9 @@ export default function SettingsScreen({ navigation }) {
                   </View>
                 </View>
                 <Switch
-                  trackColor={{ false: "#E0E0E0", true: colors.coffee }}
-                  thumbColor="#FFFFFF"
-                  ios_backgroundColor="#E0E0E0"
+                  trackColor={{ false: colors.disabledBg, true: colors.coffee }}
+                  thumbColor={colors.cardBgSolid}
+                  ios_backgroundColor={colors.disabledBg}
                   onValueChange={toggleBiometric}
                   value={isBiometricEnabled}
                   disabled={!isBiometricSupported}
@@ -214,28 +250,50 @@ export default function SettingsScreen({ navigation }) {
         )}
 
         {section === 'display' && (
-          <Text style={[styles.bioSubtext, styles.content]}>These options are not available yet.</Text>
+          <>
+            <Text style={[styles.bioTitle, styles.content, { marginBottom: 4 }]}>Colour theme</Text>
+            <Text style={[styles.bioSubtext, styles.content, { marginBottom: 12 }]}>
+              Applies instantly across the whole app — including charts — and is remembered on this device.
+            </Text>
+            {themes.map((t) => (
+              <ThemeOption
+                key={t.id}
+                theme={t}
+                active={t.id === themeId}
+                onPress={() => setThemeId(t.id)}
+              />
+            ))}
+          </>
         )}
       </ScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.gradientBottom },
+const createStyles = (c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.gradientBottom },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12 },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: colors.bodyText },
-  bioCard: { backgroundColor: colors.cardBg, marginHorizontal: 20, borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: colors.cardBorder },
-  bioTitle: { fontSize: 15, fontWeight: '600', color: colors.ink },
-  bioSubtext: { fontSize: 12, color: colors.mutedText, marginTop: 2 },
-  tabRow: { flexDirection: 'row', backgroundColor: colors.cardBg, marginHorizontal: 20, borderRadius: 16, padding: 4, marginBottom: 20, borderWidth: 1, borderColor: colors.cardBorder },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: c.bodyText },
+  bioCard: { backgroundColor: c.cardBg, marginHorizontal: 20, borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: c.cardBorder },
+  bioTitle: { fontSize: 15, fontWeight: '600', color: c.ink },
+  bioSubtext: { fontSize: 12, color: c.mutedText, marginTop: 2 },
+  tabRow: { flexDirection: 'row', backgroundColor: c.cardBg, marginHorizontal: 20, borderRadius: 16, padding: 4, marginBottom: 20, borderWidth: 1, borderColor: c.cardBorder },
   tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 12 },
-  tabActive: { backgroundColor: colors.forest },
-  tabText: { fontSize: 13, fontWeight: '600', color: colors.mutedText },
-  tabTextActive: { color: colors.gradientBottom },
+  tabActive: { backgroundColor: c.forest },
+  tabText: { fontSize: 13, fontWeight: '600', color: c.mutedText },
+  tabTextActive: { color: c.gradientBottom },
   content: { paddingHorizontal: 20 },
-  label: { fontSize: 12, fontWeight: '600', color: colors.mutedText, marginTop: 16, marginBottom: 6, textTransform: 'uppercase' },
-  input: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16, textAlign: 'center', letterSpacing: 4, color: colors.ink },
-  saveBtn: { backgroundColor: colors.coffee, paddingVertical: 16, borderRadius: 16, alignItems: 'center', marginTop: 30, marginBottom: 40 },
-  saveBtnText: { color: colors.gradientBottom, fontSize: 16, fontWeight: '700' }
+  label: { fontSize: 12, fontWeight: '600', color: c.mutedText, marginTop: 16, marginBottom: 6, textTransform: 'uppercase' },
+  input: { backgroundColor: c.surfaceInput, borderWidth: 1, borderColor: c.cardBorder, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16, textAlign: 'center', letterSpacing: 4, color: c.ink },
+  saveBtn: { backgroundColor: c.coffee, paddingVertical: 16, borderRadius: 16, alignItems: 'center', marginTop: 30, marginBottom: 40 },
+  saveBtnText: { color: c.gradientBottom, fontSize: 16, fontWeight: '700' },
+
+  // Theme picker
+  themeCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.cardBg, marginHorizontal: 20, borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1.5, borderColor: c.cardBorder },
+  themeCardActive: { borderColor: c.coffee },
+  themeName: { fontSize: 15, fontWeight: '700', color: c.ink },
+  themeSub: { fontSize: 12, color: c.mutedText, marginTop: 2, marginBottom: 10 },
+  darkBadge: { fontSize: 8, fontWeight: '700', color: c.gradientBottom, backgroundColor: c.forest, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, overflow: 'hidden', letterSpacing: 0.5 },
+  swatchRow: { flexDirection: 'row', gap: 6 },
+  swatch: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: 'rgba(0,0,0,0.08)' },
 });
