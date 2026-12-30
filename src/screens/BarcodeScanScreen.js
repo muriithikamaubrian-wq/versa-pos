@@ -176,6 +176,16 @@ export default function BarcodeScanScreen({ navigation, route }) {
       return;
     }
 
+    if (mode === 'join_session') {
+      // HostSessionScreen registers the actual join logic (parse the host's
+      // QR payload and connect over TCP) via setScanHandler before opening
+      // this screen. The scanned value is a SESSION code, not a product
+      // code — pass it straight through to that handler.
+      if (handler) handler(data);
+      navigation.goBack();
+      return;
+    }
+
     navigation.goBack();
   }
 

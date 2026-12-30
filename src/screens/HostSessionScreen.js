@@ -14,6 +14,10 @@ export default function HostSessionScreen({ navigation }) {
   const [sessionMode, setSessionMode] = useState('idle');
   const [connectedDevices, setConnectedDevices] = useState([]);
   const [hostInfo, setHostInfo] = useState(null);
+  // Generated ONCE when hosting starts, so the QR on screen stays stable
+  // for the whole session (it used to regenerate a new sessionId on every
+  // re-render, e.g. whenever a terminal joined).
+  const [sessionPayload, setSessionPayload] = useState(null);
 
   const generateQrPayload = () => {
     const sessionId = Math.random().toString(36).substring(2, 8);
@@ -41,6 +45,7 @@ export default function HostSessionScreen({ navigation }) {
       console.log('Received sale from client:', data);
     });
 
+    setSessionPayload(generateQrPayload());
     setSessionMode('hosting');
     setConnectedDevices([]);
     Alert.alert('Server Active', 'Other devices can now scan your QR code.');
@@ -89,6 +94,7 @@ export default function HostSessionScreen({ navigation }) {
     setSessionMode('idle');
     setConnectedDevices([]);
     setHostInfo(null);
+    setSessionPayload(null);
     Alert.alert('Disconnected', 'You have left the session.');
   };
 
@@ -152,7 +158,7 @@ export default function HostSessionScreen({ navigation }) {
           <View style={styles.activeCard}>
             <Text style={styles.activeTitle}>Session Active</Text>
             <View style={styles.qrContainer}>
-              <QRCode value={generateQrPayload()} size={200} color={colors.ink} backgroundColor={colors.cardBgSolid} />
+              <QRCode value={sessionPayload || generateQrPayload()} size={200} color={colors.ink} backgroundColor={colors.cardBgSolid} />
             </View>
             <Text style={styles.activeIP}>Connected via: {ipAddress}:{port}</Text>
 
