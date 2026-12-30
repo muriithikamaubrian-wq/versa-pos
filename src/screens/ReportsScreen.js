@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { PieChart } from 'react-native-chart-kit';
 import { ChevronDown, ChevronUp, Receipt, Pencil } from 'lucide-react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { colors, formatKsh, colorForCategory, PAYMENT_TYPES, paymentTypeInfo } from '../theme/theme';
+import { useTheme, useThemeStyles } from '../theme/ThemeContext';
 import { getOrders } from '../db/database';
 
 const screenWidth = Dimensions.get('window').width;
@@ -61,14 +61,14 @@ function buildPeriodSeries(periodOrders, period) {
   return { labels: buckets, data: rows };
 }
 
-function buildPaymentTypeBreakdown(orders) {
+function buildPaymentTypeBreakdown(orders, T) {
   const totals = { cash: 0, mobile_money: 0, debt: 0 };
   orders.forEach((o) => { totals[o.payment_type] = (totals[o.payment_type] || 0) + o.total; });
-  return PAYMENT_TYPES.map((pt) => ({
+  return T.PAYMENT_TYPES.map((pt) => ({
     name: pt.label,
     population: totals[pt.key] || 0, // already exact KSh, so the pie matches real cash by construction
     color: pt.color,
-    legendFontColor: colors.mutedText,
+    legendFontColor: T.colors.mutedText,
     legendFontSize: 11,
   })).filter((d) => d.population > 0);
 }
@@ -80,7 +80,7 @@ function buildPaymentTypeBreakdown(orders) {
 // "orders" (is_manual_entry) are excluded since they aren't real product sales.
 // Pie size is based on REVENUE, not item count, so the visual split matches
 // the actual cash split — tap a slice's chip below for the exact amount.
-function buildCategoryBreakdown(orders) {
+function buildCategoryBreakdown(orders, T) {
   const totals = {};
   orders.forEach((order) => {
     if (order.is_manual_entry) return;
@@ -97,13 +97,15 @@ function buildCategoryBreakdown(orders) {
     population: totals[cat].revenue,
     qty: totals[cat].qty,
     revenue: totals[cat].revenue,
-    color: colorForCategory(cat, i),
-    legendFontColor: colors.mutedText,
+    color: T.colorForCategory(cat, i),
+    legendFontColor: T.colors.mutedText,
     legendFontSize: 11,
   })).filter((d) => d.population > 0);
 }
 
 export default function ReportsScreen({ navigation }) {
+  const { colors, formatKsh, colorForCategory, PAYMENT_TYPES, paymentTypeInfo } = useTheme();
+  const styles = useThemeStyles(createStyles);
   const [orders, setOrders] = useState([]);
   const [period, setPeriod] = useState('Weekly');
   const [selectedBucket, setSelectedBucket] = useState(null);
@@ -119,8 +121,8 @@ export default function ReportsScreen({ navigation }) {
 
   const periodOrders = filterOrdersByPeriod(orders, period);
   const series = buildPeriodSeries(periodOrders, period);
-  const paymentBreakdown = buildPaymentTypeBreakdown(periodOrders);
-  const categoryData = buildCategoryBreakdown(periodOrders);
+  const paymentBreakdown = buildPaymentTypeBreakdown(periodOrders, { PAYMENT_TYPES, colors });
+  const categoryData = buildCategoryBreakdown(periodOrders, { colorForCategory, colors });
 
   function selectBucket(idx) {
     setSelectedBucket(selectedBucket === idx ? null : idx);
@@ -138,8 +140,8 @@ export default function ReportsScreen({ navigation }) {
   }
 
   const chartConfig = {
-    backgroundGradientFrom: '#FFFFFF',
-    backgroundGradientTo: '#FFFFFF',
+    backgroundGradientFrom: colors.cardBgSolid,
+    backgroundGradientTo: colors.cardBgSolid,
     decimalPlaces: 0,
     color: () => colors.coffee,
     labelColor: () => colors.mutedText,
@@ -162,7 +164,7 @@ export default function ReportsScreen({ navigation }) {
                     const val = values[i];
                     const h = (val / maxValue) * (chartHeight - 50);
                     const isActive = activeBar && activeBar.idx === idx && activeBar.type === pt.key;
-                    const barColor = pt.key === 'debt' ? '#EF4444' : pt.color;
+                    const barColor = pt.key === 'debt' ? colors.error : pt.color;
 
                     return (
                       <TouchableOpacity
@@ -180,7 +182,7 @@ export default function ReportsScreen({ navigation }) {
                       >
                         {isActive && (
                           <View style={{ position: 'absolute', top: -28, backgroundColor: colors.ink, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, zIndex: 10 }}>
-                            <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '700' }}>{formatKsh(val)}</Text>
+                            <Text style={{ color: colors.textInverse, fontSize: 9, fontWeight: '700' }}>{formatKsh(val)}</Text>
                           </View>
                         )}
                       </TouchableOpacity>
@@ -227,7 +229,7 @@ export default function ReportsScreen({ navigation }) {
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 12, marginBottom: 12 }}>
             {PAYMENT_TYPES.map(pt => (
               <View key={pt.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: pt.key === 'debt' ? '#EF4444' : pt.color }} />
+                <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: pt.key === 'debt' ? colors.error : pt.color }} />
                 <Text style={{ fontSize: 10, color: colors.mutedText, fontWeight: '600' }}>{pt.label}</Text>
               </View>
             ))}
@@ -260,7 +262,7 @@ export default function ReportsScreen({ navigation }) {
               {PAYMENT_TYPES.map((pt, i) => (
                 <View key={pt.key} style={styles.bucketDetailRow}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <View style={[styles.paymentDot, { backgroundColor: pt.key === 'debt' ? '#EF4444' : pt.color }]} />
+                    <View style={[styles.paymentDot, { backgroundColor: pt.key === 'debt' ? colors.error : pt.color }]} />
                     <Text style={styles.bucketDetailLabel}>{pt.label}</Text>
                   </View>
                   <Text style={styles.bucketDetailAmount}>{formatKsh(series.data[selectedBucket][i])}</Text>
@@ -307,7 +309,7 @@ export default function ReportsScreen({ navigation }) {
                         { backgroundColor: active ? pt.color : 'rgba(255,255,255,0.6)', borderColor: pt.color }
                       ]}
                     >
-                      <Text style={[active ? styles.bucketChipTextActive : styles.bucketChipText, { color: active ? '#FFFFFF' : colors.mutedText }]}>
+                      <Text style={[active ? styles.bucketChipTextActive : styles.bucketChipText, { color: active ? colors.textInverse : colors.mutedText }]}>
                         {pt.name}
                       </Text>
                     </TouchableOpacity>
@@ -357,7 +359,7 @@ export default function ReportsScreen({ navigation }) {
                         { backgroundColor: active ? cat.color : 'rgba(255,255,255,0.6)', borderColor: cat.color }
                       ]}
                     >
-                      <Text style={[active ? styles.bucketChipTextActive : styles.bucketChipText, { color: active ? '#FFFFFF' : colors.mutedText }]}>
+                      <Text style={[active ? styles.bucketChipTextActive : styles.bucketChipText, { color: active ? colors.textInverse : colors.mutedText }]}>
                         {cat.name}
                       </Text>
                     </TouchableOpacity>
@@ -446,44 +448,44 @@ export default function ReportsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c) => StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
-  title: { fontSize: 24, fontWeight: '700', color: colors.bodyText },
-  subtitle: { fontSize: 12, color: colors.mutedText, marginTop: 2 },
-  periodToggle: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.6)', borderRadius: 24, padding: 4, marginBottom: 16, flexWrap: 'wrap' },
+  title: { fontSize: 24, fontWeight: '700', color: c.bodyText },
+  subtitle: { fontSize: 12, color: c.mutedText, marginTop: 2 },
+  periodToggle: { flexDirection: 'row', backgroundColor: c.surfaceGlass, borderRadius: 24, padding: 4, marginBottom: 16, flexWrap: 'wrap' },
   periodButton: { flex: 1, minWidth: 60, paddingVertical: 6, borderRadius: 20, alignItems: 'center' },
-  periodButtonActive: { backgroundColor: colors.coffee },
-  periodText: { fontSize: 10, color: colors.mutedText, fontWeight: '600' },
-  periodTextActive: { fontSize: 10, color: colors.gradientBottom, fontWeight: '600' },
-  chartCard: { backgroundColor: colors.cardBg, borderRadius: 16, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: '#FFFFFF' },
-  chartLabel: { fontSize: 10, textTransform: 'uppercase', color: colors.mutedText, fontWeight: '700', marginBottom: 8 },
+  periodButtonActive: { backgroundColor: c.coffee },
+  periodText: { fontSize: 10, color: c.mutedText, fontWeight: '600' },
+  periodTextActive: { fontSize: 10, color: c.gradientBottom, fontWeight: '600' },
+  chartCard: { backgroundColor: c.cardBg, borderRadius: 16, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: c.cardBgSolid },
+  chartLabel: { fontSize: 10, textTransform: 'uppercase', color: c.mutedText, fontWeight: '700', marginBottom: 8 },
   bucketRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 16, justifyContent: 'center' },
-  bucketChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, borderWidth: 1, borderColor: colors.cardBorder },
-  bucketChipActive: { backgroundColor: colors.coffee, borderColor: colors.coffee },
+  bucketChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, borderWidth: 1, borderColor: c.cardBorder },
+  bucketChipActive: { backgroundColor: c.coffee, borderColor: c.coffee },
   bucketChipText: { fontSize: 10, fontWeight: '600' },
-  bucketChipTextActive: { fontSize: 10, color: colors.gradientBottom, fontWeight: '600' },
-  bucketDetail: { marginTop: 10, backgroundColor: '#FFFFFF', borderRadius: 12, padding: 10 },
-  bucketDetailTitle: { fontSize: 12, fontWeight: '700', color: colors.bodyText, marginBottom: 6 },
+  bucketChipTextActive: { fontSize: 10, color: c.gradientBottom, fontWeight: '600' },
+  bucketDetail: { marginTop: 10, backgroundColor: c.cardBgSolid, borderRadius: 12, padding: 10 },
+  bucketDetailTitle: { fontSize: 12, fontWeight: '700', color: c.bodyText, marginBottom: 6 },
   bucketDetailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 3 },
-  bucketDetailLabel: { fontSize: 12, color: colors.ink },
-  bucketDetailAmount: { fontSize: 12, color: colors.ink, fontWeight: '600' },
-  noDataText: { fontSize: 12, color: colors.mutedText, paddingVertical: 20, textAlign: 'center' },
-  sectionLabel: { fontSize: 11, letterSpacing: 1, color: colors.mutedText, fontWeight: '600', marginBottom: 10 },
-  orderCard: { backgroundColor: colors.cardBg, borderRadius: 16, marginBottom: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', overflow: 'hidden' },
+  bucketDetailLabel: { fontSize: 12, color: c.ink },
+  bucketDetailAmount: { fontSize: 12, color: c.ink, fontWeight: '600' },
+  noDataText: { fontSize: 12, color: c.mutedText, paddingVertical: 20, textAlign: 'center' },
+  sectionLabel: { fontSize: 11, letterSpacing: 1, color: c.mutedText, fontWeight: '600', marginBottom: 10 },
+  orderCard: { backgroundColor: c.cardBg, borderRadius: 16, marginBottom: 10, borderWidth: 1, borderColor: c.borderGlass, overflow: 'hidden' },
   orderHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14 },
-  orderId: { fontSize: 14, color: colors.ink, fontWeight: '700' },
-  manualBadge: { backgroundColor: colors.chipBg, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
-  manualBadgeText: { fontSize: 8, fontWeight: '700', color: colors.mutedText },
+  orderId: { fontSize: 14, color: c.ink, fontWeight: '700' },
+  manualBadge: { backgroundColor: c.chipBg, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  manualBadgeText: { fontSize: 8, fontWeight: '700', color: c.mutedText },
   paymentDot: { width: 7, height: 7, borderRadius: 3.5 },
-  orderMeta: { fontSize: 11, color: colors.mutedText, flexShrink: 1 },
+  orderMeta: { fontSize: 11, color: c.mutedText, flexShrink: 1 },
   orderActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  orderTotal: { fontSize: 13, color: colors.bodyText, fontWeight: '600', marginRight: 4 },
-  iconButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.chipBg, alignItems: 'center', justifyContent: 'center' },
-  itemsButton: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.coffee, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10 },
-  itemsSection: { paddingHorizontal: 16, paddingBottom: 14, paddingTop: 4, borderTopWidth: 1, borderTopColor: colors.cardBorder },
+  orderTotal: { fontSize: 13, color: c.bodyText, fontWeight: '600', marginRight: 4 },
+  iconButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.chipBg, alignItems: 'center', justifyContent: 'center' },
+  itemsButton: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.coffee, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10 },
+  itemsSection: { paddingHorizontal: 16, paddingBottom: 14, paddingTop: 4, borderTopWidth: 1, borderTopColor: c.cardBorder },
   itemRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
-  itemName: { fontSize: 13, color: colors.ink, fontWeight: '500' },
-  itemQty: { fontSize: 11, color: colors.mutedText },
-  itemSubtotal: { fontSize: 13, color: colors.coffee, fontWeight: '600' },
+  itemName: { fontSize: 13, color: c.ink, fontWeight: '500' },
+  itemQty: { fontSize: 11, color: c.mutedText },
+  itemSubtotal: { fontSize: 13, color: c.coffee, fontWeight: '600' },
 });
