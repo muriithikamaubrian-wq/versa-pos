@@ -13,10 +13,15 @@ import {
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useIsFocused, useFocusEffect } from '@react-navigation/native';
-import { findProductByCode } from '../db/database';
+import { findProductByCode, getProducts } from '../db/database';
+import { findSimilarProducts } from '../utils/fuzzy';
 import { consumeScanHandler } from '../utils/scanBridge';
+import { useTheme, useThemeStyles } from '../theme/ThemeContext';
 
 export default function BarcodeScanScreen({ navigation, route }) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
+
   const [permission, requestPermission] = useCameraPermissions();
   const [cameraError, setCameraError] = useState(false);
   const [showManualEntry, setShowManualEntry] = useState(false);
@@ -45,7 +50,7 @@ export default function BarcodeScanScreen({ navigation, route }) {
   if (!permission) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color="#E4F0A8" />
+        <ActivityIndicator size="large" color={colors.scanAccent} />
       </View>
     );
   }
@@ -74,16 +79,100 @@ export default function BarcodeScanScreen({ navigation, route }) {
 
     const handler = consumeScanHandler();
 
+    // No exact hit: look for close matches (>= 80% similar code or name) and
+    // offer "Did you mean…?" instead of a dead end. Falls back to a plain
+    // "not found" notification when nothing is close enough.
+    async function findSimilar() {
+      try {
+        const all = await getProducts();
+        return findSimilarProducts(all, data, 0.8, 3);
+      } catch (e) {
+        return [];
+      }
+    }
+
+    const shortName = (p) => (p.name.length > 18 ? `${p.name.slice(0, 17)}…` : p.name);
+
     if (mode === 'checkout') {
-      if (handler && product) handler(product);
-      else if (!product) Alert.alert('Not found', `No product with code "${data}"`);
-      navigation.goBack();
+      if (product) {
+        if (handler) handler(product);
+        navigation.goBack();
+        return;
+      }
+
+      const similar = await findSimilar();
+      if (similar.length > 0) {
+        const best = similar[0];
+        const others = similar.length - 1;
+        Alert.alert(
+          'Product not found',
+          `No product with code "${data}".\n\nDid you mean ${best.product.name} (${best.product.code})? — ${Math.round(best.score * 100)}% ${best.by === 'code' ? 'code' : 'name'} match.${others > 0 ? `\n\n${others} other similar product${others > 1 ? 's' : ''} found.` : ''}`,
+          [
+            { text: 'No', style: 'cancel', onPress: () => navigation.goBack() },
+            {
+              text: `Add ${shortName(best.product)}`,
+              onPress: () => {
+                if (handler) handler(best.product);
+                navigation.goBack();
+              },
+            },
+          ]
+        );
+      } else {
+        Alert.alert('Product not found', `No product with code "${data}"`, [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
+      }
       return;
     }
-    
+
     if (mode === 'inventory') {
-      if (handler) handler(data, product);
-      navigation.goBack();
+      if (product) {
+        if (handler) handler(data, product);
+        navigation.goBack();
+        return;
+      }
+
+      const similar = await findSimilar();
+      if (similar.length > 0) {
+        const best = similar[0];
+        Alert.alert(
+          'Product not found',
+          `No product with code "${data}".\n\nDid you mean ${best.product.name} (${best.product.code})? — ${Math.round(best.score * 100)}% ${best.by === 'code' ? 'code' : 'name'} match.`,
+          [
+            {
+              text: 'Add as new',
+              style: 'cancel',
+              onPress: () => {
+                if (handler) handler(data, null);
+                navigation.goBack();
+              },
+            },
+            {
+              text: `Restock ${shortName(best.product)}`,
+              onPress: () => {
+                if (handler) handler(data, best.product);
+                navigation.goBack();
+              },
+            },
+          ]
+        );
+      } else {
+        Alert.alert(
+          'Product not found',
+          `No product with code "${data}". Add it as a new product?`,
+          [
+            { text: 'Cancel', style: 'cancel', onPress: () => navigation.goBack() },
+            {
+              text: 'Add new product',
+              onPress: () => {
+                if (handler) handler(data, null);
+                navigation.goBack();
+              },
+            },
+          ]
+        );
+      }
       return;
     }
 
@@ -171,7 +260,7 @@ export default function BarcodeScanScreen({ navigation, route }) {
             value={manualCode}
             onChangeText={setManualCode}
             placeholder="Type or paste the barcode number"
-            placeholderTextColor="#8FAE93"
+            placeholderTextColor={colors.scanPlaceholder}
             autoFocus
             keyboardType="default"
             returnKeyType="search"
@@ -192,7 +281,7 @@ export default function BarcodeScanScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#000' },
   cameraStyle: { flex: 1 }, // Changed to flex: 1 to ensure the native view expands properly
   
@@ -210,7 +299,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 35,
     height: 35,
-    borderColor: '#E4F0A8', 
+    borderColor: c.scanAccent, 
     borderWidth: 5,
   },
   topLeft: { top: 0, left: 0, borderBottomWidth: 0, borderRightWidth: 0, borderTopLeftRadius: 12 },
@@ -218,7 +307,7 @@ const styles = StyleSheet.create({
   bottomLeft: { bottom: 0, left: 0, borderTopWidth: 0, borderRightWidth: 0, borderBottomLeftRadius: 12 },
   bottomRight: { bottom: 0, right: 0, borderTopWidth: 0, borderLeftWidth: 0, borderBottomRightRadius: 12 },
   
-  hint: { color: '#F7F1E3', fontSize: 16, fontWeight: '700', marginTop: 24, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.7)', textShadowOffset: {width: 0, height: 1}, textShadowRadius: 4 },
+  hint: { color: c.scanText, fontSize: 16, fontWeight: '700', marginTop: 24, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.7)', textShadowOffset: {width: 0, height: 1}, textShadowRadius: 4 },
   
   floatingUI: {
     position: 'absolute',
@@ -228,26 +317,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 24,
   },
-  subHint: { color: '#F7F1E3', fontSize: 12, marginBottom: 24, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.7)', textShadowOffset: {width: 0, height: 1}, textShadowRadius: 4 },
+  subHint: { color: c.scanText, fontSize: 12, marginBottom: 24, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.7)', textShadowOffset: {width: 0, height: 1}, textShadowRadius: 4 },
   manualLink: { marginBottom: 24 },
-  manualLinkText: { color: '#E4F0A8', fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
-  cancelButton: { backgroundColor: '#8B5E34', paddingHorizontal: 32, paddingVertical: 12, borderRadius: 24 },
-  cancelText: { color: '#F7F1E3', fontSize: 14, fontWeight: '600' },
+  manualLinkText: { color: c.scanAccent, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
+  cancelButton: { backgroundColor: c.scanPrimary, paddingHorizontal: 32, paddingVertical: 12, borderRadius: 24 },
+  cancelText: { color: c.scanText, fontSize: 14, fontWeight: '600' },
   
-  permissionContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, backgroundColor: '#0d1a14' },
-  permissionText: { color: '#F7F1E3', fontSize: 14, textAlign: 'center', marginBottom: 16 },
-  permissionButton: { backgroundColor: '#8B5E34', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 24 },
-  permissionButtonText: { color: '#F7F1E3', fontSize: 14, fontWeight: '600' },
+  permissionContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, backgroundColor: c.scanBg },
+  permissionText: { color: c.scanText, fontSize: 14, textAlign: 'center', marginBottom: 16 },
+  permissionButton: { backgroundColor: c.scanPrimary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 24 },
+  permissionButtonText: { color: c.scanText, fontSize: 14, fontWeight: '600' },
   
-  manualContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, backgroundColor: '#0d1a14' },
-  manualTitle: { color: '#F7F1E3', fontSize: 16, fontWeight: '700', marginBottom: 16 },
+  manualContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, backgroundColor: c.scanBg },
+  manualTitle: { color: c.scanText, fontSize: 16, fontWeight: '700', marginBottom: 16 },
   manualInput: {
-    width: '100%', backgroundColor: '#1B2E22', color: '#F7F1E3', fontSize: 16,
+    width: '100%', backgroundColor: c.scanSurface, color: c.scanText, fontSize: 16,
     borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 14,
-    borderWidth: 1, borderColor: '#3D5A46', textAlign: 'center',
+    borderWidth: 1, borderColor: c.scanBorder, textAlign: 'center',
   },
-  manualSubmit: { backgroundColor: '#8B5E34', paddingHorizontal: 32, paddingVertical: 12, borderRadius: 24, marginBottom: 14 },
-  manualSubmitText: { color: '#F7F1E3', fontSize: 14, fontWeight: '700' },
+  manualSubmit: { backgroundColor: c.scanPrimary, paddingHorizontal: 32, paddingVertical: 12, borderRadius: 24, marginBottom: 14 },
+  manualSubmitText: { color: c.scanText, fontSize: 14, fontWeight: '700' },
   manualBack: { marginBottom: 18 },
-  manualBackText: { color: '#E4F0A8', fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
+  manualBackText: { color: c.scanAccent, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
 });
