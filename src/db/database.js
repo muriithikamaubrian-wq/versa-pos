@@ -125,6 +125,10 @@ export async function initDatabase() {
     );
   `);
 
+  const columns = await database.getAllAsync('PRAGMA table_info(products)');
+  if (!columns.some((c) => c.name === 'code_type')) {
+    await database.execAsync('ALTER TABLE products ADD COLUMN code_type TEXT');
+  }
   await database.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
 }
 
@@ -492,4 +496,13 @@ export async function updateProfile(profileId, { name, photo_uri }) {
 export async function deleteProfile(profileId) {
   const database = await getDb();
   await database.runAsync('DELETE FROM profiles WHERE id = ?', [profileId]);
+}
+export async function saveProductLabel({ id, name, code, category, price, code_type }) {
+  const db = await getDb();
+  await db.runAsync('INSERT OR IGNORE INTO categories (name) VALUES (?)', [category]);
+  if (id) {
+    await db.runAsync('UPDATE products SET price = ?, code_type = ? WHERE id = ?', [price, code_type, id]);
+  } else {
+    await db.runAsync('INSERT INTO products (name, code, category, price, stock, code_type) VALUES (?, ?, ?, ?, 0, ?)', [name, code, category, price, code_type]);
+  }
 }

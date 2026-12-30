@@ -15,6 +15,15 @@ async function hashPin(str) {
   return await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, str);
 }
 
+import { getReceiptPreference, setReceiptPreference } from '../utils/labels';
+
+const RECEIPT_OPTIONS = [
+  ['print', 'Print receipt'],
+  ['soft', 'Save soft copy'],
+  ['none', 'Do not print or save'],
+  ['ask', 'Ask after every sale'],
+];
+
 const SECTIONS = [
   { key: 'security', title: 'Security and privacy', sub: 'Passwords, permissions and data protection' },
   { key: 'account', title: 'Account settings', sub: 'Business profile, users and cashiers' },
@@ -40,6 +49,8 @@ function Row({ title, sub, onPress }) {
 export default function SettingsScreen({ navigation }) {
   const [activeTab, setActiveTab] = useState('pin');
   const [section, setSection] = useState(null);
+  const [receipt, setReceipt] = useState('ask');
+  useEffect(() => { getReceiptPreference().then(setReceipt); }, []);
   const current = SECTIONS.find((x) => x.key === section);
 
   // Android back button returns to the section list first
@@ -192,7 +203,17 @@ export default function SettingsScreen({ navigation }) {
           <Row title="Multi-terminal connection" sub="Host a session to connect another device" onPress={() => navigation.navigate('HostSession')} />
         )}
 
-        {(section === 'display' || section === 'access') && (
+        {section === 'access' && (
+          <>
+            <Row title="Product codes" sub="Generate, search and print QR codes and barcodes" onPress={() => navigation.navigate('ProductCodes')} />
+            <Text style={[styles.bioTitle, styles.content]}>Receipt after a sale</Text>
+            {RECEIPT_OPTIONS.map(([value, label]) => (
+              <Row key={value} title={label} sub={receipt === value ? '✓ Selected' : 'Tap to select'} onPress={() => { setReceipt(value); setReceiptPreference(value); }} />
+            ))}
+          </>
+        )}
+
+        {section === 'display' && (
           <Text style={[styles.bioSubtext, styles.content]}>These options are not available yet.</Text>
         )}
       </ScrollView>

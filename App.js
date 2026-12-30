@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ActivityIndicator, StyleSheet, Platform, AppState } from 'react-native';
+import { View, Text, StyleSheet, Platform, AppState } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -22,6 +22,9 @@ import LockScreen from './src/screens/LockScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import ProfileSettingsScreen from './src/screens/ProfileSettingsScreen';
 import HostSessionScreen from './src/screens/HostSessionScreen'; // <-- ADDED IMPORT
+
+import ProductCodesScreen from './src/screens/ProductCodesScreen';
+import LoadingAnimation from './src/components/LoadingAnimation';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -67,6 +70,13 @@ export default function App() {
   const [appState, setAppState] = useState(AppState.currentState);
   const [backgroundTime, setBackgroundTime] = useState(null);
 
+  const [intro, setIntro] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIntro(false), 1800);
+    return () => clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     initDatabase()
       .then(() => setReady(true))
@@ -104,6 +114,10 @@ export default function App() {
     };
   }, [appState, backgroundTime]);
 
+  if (intro || (!ready && !error)) {
+    return <LoadingAnimation />;
+  }
+
   if (!isUnlocked) {
     return <LockScreen onUnlock={() => setIsUnlocked(true)} />;
   }
@@ -112,14 +126,6 @@ export default function App() {
     return (
       <View style={styles.centered}>
         <Text style={styles.errorText}>Failed to start database: {error}</Text>
-      </View>
-    );
-  }
-
-  if (!ready) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.coffee} />
       </View>
     );
   }
@@ -144,6 +150,7 @@ export default function App() {
           component={ProfileSettingsScreen}
           options={{ presentation: 'card' }}
         />
+        <Stack.Screen name="ProductCodes" component={ProductCodesScreen} />
         {/* --- ADDED HOST SESSION ROUTE --- */}
         <Stack.Screen
           name="HostSession"

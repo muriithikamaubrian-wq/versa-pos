@@ -6,6 +6,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { colors, formatKsh, paymentTypeInfo, PAYMENT_TYPES } from '../theme/theme';
 import { getProducts, findProductByCode, createOrder, getCustomers } from '../db/database';
 import NotificationBell from '../components/NotificationBell';
+import { handleReceipt } from '../utils/labels';
 import { setScanHandler } from '../utils/scanBridge';
 
 let nextTabId = 1;
@@ -122,7 +123,7 @@ export default function CheckoutScreen({ navigation }) {
             updateCart(() => []);
             getProducts().then(setProducts);
             setShowPaymentModal(false);
-            Alert.alert('Saved', `${formatKsh(total)} recorded as ${paymentTypeInfo(paymentType).label}`);
+            await handleReceipt(cart, total, paymentTypeInfo(paymentType).label);
         } catch (e) {
             Alert.alert('Could not save transaction', e.message || 'Please try again.');
         }
